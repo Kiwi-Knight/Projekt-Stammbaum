@@ -61,7 +61,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | P6 | Use-Cases: Personen | offen |
 | P7 | Use-Cases: Beziehungen & Ereignisse | offen |
 | P8 | Seed-/Beispieldaten | offen |
-| P9 | Export/Import (JSON) | offen |
+| P9 | Voll-Backup Export/Import (JSON) | offen |
 | P10 | API-Routen | offen |
 | P11 | UI: Personenverwaltung | offen |
 | P12 | UI: Klassische Ansicht | offen |
@@ -74,9 +74,11 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   `src/application`, `src/infrastructure`, `src/app` (UI/Routen); ESLint und
   Prettier; Test-Runner (z. B. Vitest); npm-Scripts `dev`, `build`, `test`,
   `lint`, `db:up`, `db:migrate`; Docker-Compose für PostgreSQL; `.env.example`
-  mit `DATABASE_URL` u. a. ohne absolute Pfade.
-- **Verify:** `npm run dev` startet die (leere) App; `npm test` ist grün (ein
-  trivialer Test); `docker compose up` bringt PostgreSQL hoch.
+  mit `DATABASE_URL` u. a. ohne absolute Pfade. Der Dev-/Prod-Server ist nur an
+  `localhost` gebunden (kein Zugriff aus dem Netzwerk).
+- **Verify:** `npm run dev` startet die (leere) App nur auf `localhost`;
+  `npm test` ist grün (ein trivialer Test); `docker compose up` bringt
+  PostgreSQL hoch.
 - **Abhängigkeit:** —
 - **Doku-Kapitel:** ARCHITECTURE (Technische Ausgangsbasis, Schichtengrenzen).
 
@@ -84,28 +86,38 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Inhalt:** Wertobjekt für Teildatum mit den Präzisionsstufen exakt (Tag,
   Monat, Jahr) / nur Monat+Jahr / nur Jahr / unbekannt; Funktionen zum Parsen,
   Formatieren, Vergleichen und Sortieren; erfindet keine Genauigkeit; Zod-Schema.
-  Rein, ohne DB oder React.
-- **Verify:** Unit-Tests für Sortierung gemischter Präzisionen und Round-trip,
-  der nie ein Tagesdatum erfindet.
+  **Sortierung** stabil nach frühestmöglichem Zeitpunkt, ohne bei Überlappung
+  eine Reihenfolge zu behaupten oder einen Mittelwert zu bilden. Interne
+  Struktur so wählen, dass ein späterer Qualifizierer (ca./vor/nach/zwischen)
+  **additiv** ergänzbar ist. Rein, ohne DB oder React.
+- **Verify:** Unit-Tests: Sortierung gemischter Präzisionen (z. B. 1920 vs.
+  Juni 1920 → stabil, keine erfundene Ordnung) und Round-trip, der nie ein
+  Tagesdatum erfindet.
 - **Abhängigkeit:** P0.
 - **Doku-Kapitel:** DOMAIN_MODEL (Datumsangaben und historische Unsicherheit).
 
 ### P2 — Domain-Typen & Schemas
-- **Inhalt:** Typen für Person (inkl. Lebend-Status `ja`/`nein`/`unbekannt`),
-  Eltern-Kind-Beziehung (typ: biologisch/adoptiert/sozial/unbekannt),
-  Partnerschaft (art: Ehe/Partnerschaft/unbekannt; status:
+- **Inhalt:** Typen für Person (erweiterter Kern: Vorname, Nachname,
+  Geburtsname, Geschlecht, Geburtsdatum/-ort, Sterbedatum/-ort, Begräbnisort,
+  Beruf, Notizen, Lebend-Status `ja`/`nein`/`unbekannt` mit Default
+  `unbekannt`), Eltern-Kind-Beziehung (typ: biologisch/adoptiert/sozial/
+  unbekannt), Partnerschaft (art: Ehe/Partnerschaft/unbekannt; status:
   bestehend/beendet/unbekannt) und Lebensereignis (Starterkatalog: Heirat,
   Scheidung, Trennung); stabile IDs; Zod-Schemas je Entität. Keine DB/React.
-- **Verify:** Schema-Tests mit gültigen und ungültigen Beispielen.
+- **Verify:** Schema-Tests mit gültigen und ungültigen Beispielen; neue Person
+  erhält `lebend = unbekannt`.
 - **Abhängigkeit:** P1.
 - **Doku-Kapitel:** DOMAIN_MODEL (Fachliche Konzepte).
 
 ### P3 — Domain-Validierung
-- **Inhalt:** Regeln als reine Funktionen mit klaren Fehlerobjekten: keine
-  Person als eigener Elternteil (Selbstbezug), keine Zyklen in
-  Eltern-Kind-Beziehungen, Partnerschaft braucht zwei verschiedene Personen,
-  Duplikat-Warnung (kein harter Block).
-- **Verify:** Unit-Tests je Regel, inklusive Zyklus-Erkennung.
+- **Inhalt:** Regeln als reine Funktionen mit klaren Fehlerobjekten:
+  keine Person als eigener Elternteil (Selbstbezug), keine Zyklen in
+  Eltern-Kind-Beziehungen, keine leeren Elternbeziehungen (nur mit konkreter
+  Person), Partnerschaft braucht zwei verschiedene Personen. **Warnungen** (kein
+  Block): Duplikat-Warnung bei gleichem normalisiertem Namen + überlappender
+  Geburt (gemeinsame Eltern verstärken), Partnerschaftsstatus im Widerspruch zu
+  Ereignissen, Lebend-Status `ja` trotz Sterbedatum.
+- **Verify:** Unit-Tests je Regel inkl. Zyklus-Erkennung und je Warnung.
 - **Abhängigkeit:** P2.
 - **Doku-Kapitel:** DOMAIN_MODEL (Eltern-Kind-Beziehung, Partnerschaft).
 
@@ -128,11 +140,14 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Doku-Kapitel:** ARCHITECTURE (Application, Infrastructure).
 
 ### P6 — Use-Cases: Personen
-- **Inhalt:** Person anlegen, bearbeiten, suchen, archivieren und löschen.
-  Löschen ist ein eigener Schritt und wird blockiert bzw. warnt, solange
-  Beziehungen oder Ereignisse auf die Person zeigen (verständlicher Fehlerpfad).
-  Orchestriert Domain-Validierung und Repository.
-- **Verify:** Use-Case-Tests inklusive Lösch-Blockierung bei Verweisen.
+- **Inhalt:** Person anlegen, bearbeiten, suchen, archivieren, wiederherstellen
+  und löschen. Löschen ist ein eigener Schritt, bleibt blockiert solange
+  Verweise bestehen, und liefert die Liste der blockierenden Beziehungen/
+  Ereignisse (geführter Ablauf, Archiv als Alternative) — kein Kaskadenlöschen.
+  Suche schließt archivierte Personen (markiert) ein. Orchestriert
+  Domain-Validierung und Repository.
+- **Verify:** Use-Case-Tests: Lösch-Blockierung + Liste der Verweise; Suche
+  liefert archivierte (markiert).
 - **Abhängigkeit:** P5, P3.
 - **Doku-Kapitel:** MVP (Bestätigter MVP-Umfang), DOMAIN_MODEL (Person).
 
@@ -140,9 +155,11 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Inhalt:** Eltern-Kind-Beziehung anlegen/ändern/entfernen; Partnerschaft
   anlegen/ändern (Status manuell gesetzt); Heirat, Scheidung und Trennung als
   Lebensereignis anlegen und mit einer Partnerschaft verknüpfen. Datum lebt nur
-  im Ereignis. Zentrale Validierung aus P3 nutzen.
-- **Verify:** Tests inklusive Validierungsfälle (Selbstbezug, Zyklus,
-  Partnerschaft mit zwei verschiedenen Personen).
+  im Ereignis. Wiederheirat desselben Paares = zwei getrennte Partnerschaften.
+  Zentrale Validierung und Warnungen aus P3 nutzen.
+- **Verify:** Tests inkl. Validierungsfälle (Selbstbezug, Zyklus, Partnerschaft
+  mit zwei verschiedenen Personen) und Szenario „Wiederheirat erzeugt zwei
+  Partnerschaften".
 - **Abhängigkeit:** P6.
 - **Doku-Kapitel:** DOMAIN_MODEL (Eltern-Kind, Partnerschaft, Lebensereignis).
 
@@ -153,13 +170,14 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Abhängigkeit:** P7.
 - **Doku-Kapitel:** MVP, CLAUDE (Arbeitsregeln, Daten/Datenschutz).
 
-### P9 — Export/Import (JSON)
-- **Inhalt:** Export in ein eigenes, versioniertes JSON-Format (`schemaVersion`,
-  stabile IDs, erhält Teildatum-Präzision) mit standardmäßiger Reduktion der
-  Angaben lebender Personen (umschaltbar). Import mit Validierung und
-  verlustfreier Rundreise des unterstützten Umfangs.
-- **Verify:** Round-trip-Test (Export → frische DB → Import ergibt denselben
-  Bestand); die Lebend-Reduktion greift im Export.
+### P9 — Voll-Backup Export/Import (JSON)
+- **Inhalt:** Export als vollständiges Backup in ein eigenes, versioniertes
+  JSON-Format (`schemaVersion`, stabile IDs, erhält Teildatum-Präzision),
+  **ohne Maskierung**. Import mit Validierung **nur in eine leere Datenbank**;
+  ein Import in eine nicht-leere DB wird abgelehnt. (Datenschutz-Export mit
+  Maskierung und Merge-Import sind spätere Pakete, siehe unten.)
+- **Verify:** Round-trip-Test (Export → leere DB → Import ergibt denselben
+  Bestand inkl. Datumspräzision); Import in nicht-leere DB wird abgelehnt.
 - **Abhängigkeit:** P7.
 - **Doku-Kapitel:** MVP (Export/Import, Datenschutz), DOMAIN_MODEL (Gemeinsame
   Datenbasis).
@@ -172,38 +190,56 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Doku-Kapitel:** ARCHITECTURE (Application, UI-Grenze).
 
 ### P11 — UI: Personenverwaltung
-- **Inhalt:** Formulare zum Anlegen/Bearbeiten (schlanker Kern inkl.
-  Teildatum-Eingabe ohne erfundene Präzision), Suche, Liste, Archivieren und
-  Löschen. Nutzt die API; keine eigene Fachlogik.
-- **Verify:** Manueller Browser-Durchstich; Teildatum bleibt unscharf.
+- **Inhalt:** Formulare zum Anlegen/Bearbeiten (erweiterter Kern inkl.
+  Teildatum-Eingabe ohne erfundene Präzision, Lebend-Status), Suche (inkl.
+  markierter archivierter Personen), Liste, Archivieren/Wiederherstellen und
+  geführtes Löschen. Nutzt die API; keine eigene Fachlogik.
+- **Verify:** Manueller Browser-Durchstich; Teildatum bleibt unscharf; geführtes
+  Löschen zeigt blockierende Verweise.
 - **Abhängigkeit:** P10.
 - **Doku-Kapitel:** UI_SPEC (Gemeinsame Datenbasis, Umgang mit Personendaten).
 
 ### P12 — UI: Klassische Ansicht
-- **Inhalt:** Eigene einfache Darstellung aus der gemeinsamen Datenbasis;
-  wählbarer Ausgangspunkt (z. B. eine Person); zeigt Personen und gültige
-  Beziehungen; unvollständige Angaben ehrlich, ohne Erfindung.
-- **Verify:** Beispielstammbaum wird korrekt dargestellt; dieselben Daten wie
-  die Datenquelle.
+- **Inhalt:** Eigene einfache Darstellung aus der gemeinsamen Datenbasis als
+  **Sanduhr** um die gewählte Person (Vorfahren + Nachkommen, Partner daneben);
+  im MVP **alle Generationen**; jede Person **genau ein Knoten** (mehrere Pfade
+  → verlinken/markieren); **Box zeigt nur den Namen**, Rest im Detailpanel;
+  **archivierte Personen ausgeblendet**; unvollständige Angaben ehrlich.
+  Adoption/unbekannte Beziehung optisch unterscheidbar (genaues Styling hier
+  festlegen).
+- **Verify:** Beispielstammbaum korrekt (Sanduhr, ein Knoten pro Person, Box nur
+  Name, keine archivierten); dieselben Daten wie die Datenquelle.
 - **Abhängigkeit:** P11.
 - **Doku-Kapitel:** UI_SPEC (Klassische Stammbaumansicht).
 
 ### P13 — UI: Interaktive Ansicht
 - **Inhalt:** Navigation zu einer Person, Zoomen/Verschieben, Zentrieren/
-  Fokussieren und ein Detailpanel. Gleiche Datenbasis und Datenschutzregel wie
-  die klassische Ansicht; keine Filter im MVP. Start als Eigenlösung, keine
-  Diagrammbibliothek festgelegt.
-- **Verify:** Beide Ansichten sind konsistent; der Lebend-Status und die
-  Datenschutzregel wirken einheitlich.
+  Fokussieren und ein Detailpanel. Gleiche Sanduhr-Datenbasis,
+  Ein-Knoten-pro-Person-Regel und Box-/Panel-Aufteilung wie die klassische
+  Ansicht; keine Filter im MVP. Start als Eigenlösung, keine Diagrammbibliothek
+  festgelegt.
+- **Verify:** Beide Ansichten sind konsistent; dieselbe Person erscheint je
+  Ansicht genau einmal; der Lebend-Status wirkt einheitlich.
 - **Abhängigkeit:** P12.
 - **Doku-Kapitel:** UI_SPEC (Interaktive Stammbaumansicht, Datenschutz).
 
 ## Querschnittliche Hinweise
 
-- Der Lebend-Status existiert ab P2; die Datenschutzregel (lokal sichtbar, im
-  Export reduziert) wird in P9 sowie P11/P13 umgesetzt.
+- Der Lebend-Status existiert ab P2 und steuert im MVP nur Anzeige/Warnungen;
+  eine Export-Maskierung ist **nicht** Teil von P0–P13.
 - Datum-Doppelpflege ist durch den Grundsatz „Datum nur im Ereignis" (P2/P7)
   ausgeschlossen.
-- Bewusst noch offen und erst bei bestätigtem Bedarf relevant: vollständiger
-  Ereigniskatalog, GEDCOM-Export, Medien, erweiterte Validierung und eine
-  konkrete Diagrammbibliothek. Diese Punkte gehören nicht zu P0–P13.
+- Leitprinzip: Datenmodell/DB allgemein halten (z. B. beliebig viele
+  Elternbeziehungen), MVP-UI einfach (2 Elternplätze). Spätere Erweiterungen
+  sollen additiv bleiben, ohne Schema-Migration.
+
+### Spätere Pakete (außerhalb P0–P13)
+Erst bei bestätigtem Bedarf; durch das Datenmodell additiv vorbereitet:
+
+- **Datenschutz-Export** mit Vollmaskierung (lebende/unbekannte Personen).
+- **Merge-Import** in bestehende Bestände (ID-/Duplikat-/Konfliktlösung).
+- **Mehrfach-Datensätze** (Wohnorte, Berufe, Quellen) und **Namensvarianten**.
+- **Unscharfe Datums-Qualifizierer** (ca./vor/nach/zwischen).
+- **Archiv im Baum** einblenden/markieren; **einstellbare Generationstiefe**.
+- Vollständiger Ereigniskatalog, GEDCOM-Export, Medien, Heimnetz-Zugriff + Auth,
+  feinere Mehrachsen-Elternschaft.

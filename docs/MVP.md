@@ -16,13 +16,21 @@ ohne sie bereits umzusetzen.
 - Personen anlegen, bearbeiten, suchen, archivieren und — als eigener,
   expliziter Schritt — löschen. Löschen wird blockiert bzw. warnt, solange
   Beziehungen oder Ereignisse auf die Person zeigen.
-- Personen mit einem schlanken Kernfeldkatalog erfassen: Vor-/Nachname,
-  Geschlecht (optional, frei), Geburts- und Sterbedatum (als Teildatum),
-  Lebend-Kennzeichen und ein Notizfeld. Das Modell bleibt erweiterbar; weitere
-  Felder gehören nicht zum MVP.
-- Eltern-Kind-Beziehungen (mit Typ: biologisch, adoptiert, sozial, unbekannt),
-  Partnerschaften (schlank: Beteiligte, Art, Status) und Lebensereignisse als
-  getrennte fachliche Konzepte erfassen und anzeigen.
+- Personen mit einem erweiterten Kernfeldkatalog aus Einzelwert-Feldern
+  erfassen: Vor-/Nachname, Geburtsname, Geschlecht (optional, frei),
+  Geburtsdatum und Geburtsort, Sterbedatum und Sterbeort, Begräbnisort, Beruf
+  (ein Freitextfeld), Notizen und Lebend-Kennzeichen (Standardwert `unbekannt`).
+  Mehrfach-/zeitabhängige Angaben (mehrere Wohnorte, mehrere Berufe,
+  Namensvarianten, Quellen) gehören nicht zum MVP; das Modell bleibt dafür
+  additiv erweiterbar.
+- Eltern-Kind-Beziehungen (mit Typ: biologisch, adoptiert, sozial, unbekannt;
+  `unbekannt` = Person bekannt, Art offen) erfassen. Das Modell erlaubt beliebig
+  viele Elternbeziehungen; die MVP-Oberfläche zeigt zwei Elternplätze. Eine
+  unbekannte Elternidentität wird nicht als Platzhalter gespeichert.
+- Partnerschaften (schlank: Beteiligte, Art, Status) und Lebensereignisse als
+  getrennte fachliche Konzepte erfassen und anzeigen. Wiederheirat desselben
+  Paares wird als zwei getrennte Partnerschaften geführt; ein manueller Status
+  mit nicht-blockierender Warnung bei Widerspruch zu Ereignissen.
 - Heirat, Scheidung und Trennung ausschließlich als partnerschaftsbezogene
   Lebensereignisse führen (keine Datumsfelder an der Partnerschaft, keine
   Doppelpflege).
@@ -31,17 +39,24 @@ ohne sie bereits umzusetzen.
   Kalender sind nicht im MVP.
 - Eine klassische und eine interaktive Stammbaumansicht bereitstellen. Beide
   verwenden denselben fachlichen Datenbestand und dieselbe Datenbanklogik. Die
-  interaktive Ansicht bietet Navigation zu Personen, Zoom/Verschieben,
-  Zentrieren auf eine Person und ein Detailpanel; Filter sind nicht im MVP.
+  Standarddarstellung ist eine Sanduhr um die gewählte Person (Vorfahren und
+  Nachkommen), zeigt im MVP alle Generationen und jede Person als genau einen
+  Knoten. Die interaktive Ansicht bietet zusätzlich Navigation zu Personen,
+  Zoom/Verschieben, Zentrieren auf eine Person und ein Detailpanel; Filter sind
+  nicht im MVP.
+- Archivierte Personen werden im Baum ausgeblendet, erscheinen aber (markiert)
+  in der Suche und sind wiederherstellbar.
 - Adoptionen, unbekannte Eltern, mehrere Familienbeziehungen und Scheidungen
   nicht strukturell ausschließen.
 - Eingaben zentral validieren (Minimum: kein Selbstbezug, keine Zyklen,
-  Partnerschaft mit zwei verschiedenen Personen, Duplikat-Warnung) und
-  ungültige Angaben verständlich melden, statt sie stillschweigend zu
-  speichern.
-- Daten in ein eigenes, versioniertes JSON-Format mit stabilen IDs exportieren
-  und den unterstützten Umfang verlustfrei wieder importieren. GEDCOM ist eine
-  spätere Erweiterung.
+  Partnerschaft mit zwei verschiedenen Personen, Duplikat-Warnung über
+  Name + überlappende Geburt) und ungültige oder widersprüchliche Angaben
+  verständlich melden, statt sie stillschweigend zu speichern.
+- Daten als vollständige, verlustfreie Sicherung (Voll-Backup) in ein eigenes,
+  versioniertes JSON-Format mit stabilen IDs exportieren und **nur in eine leere
+  Datenbank** wieder importieren. Ein Datenschutz-Export mit Maskierung, das
+  Zusammenführen bestehender Bestände und GEDCOM sind spätere Erweiterungen.
+- Die Anwendung ist im MVP nur über `localhost` erreichbar.
 - Nicht reale, deterministische Beispieldaten für Entwicklung und Tests
   bereitstellen.
 
@@ -63,10 +78,15 @@ besonders schützenswert. Reale Familien- oder Personendaten dürfen weder in da
 Repository noch in Beispieldaten gelangen.
 
 Jede Person trägt ein Lebend-Kennzeichen (`ja`, `nein`, `unbekannt`, manuell
-gesetzt). Lokal sind alle Angaben voll sichtbar. Beim Export werden Angaben zu
-lebenden Personen standardmäßig reduziert bzw. maskiert; diese Reduktion ist
-umschaltbar. Die Regel gilt einheitlich für Formulare, Suche, beide
-Stammbaumansichten sowie Export und Import und wird zentral umgesetzt.
+gesetzt; Standardwert `unbekannt`). Lokal sind alle Angaben voll sichtbar. Im
+MVP steuert der Lebend-Status nur Anzeige und Warnungen (z. B. Warnung bei
+`ja` trotz vorhandenem Sterbedatum).
+
+Der MVP-Export ist ein **vollständiges Backup ohne Maskierung**. Ein
+**Datenschutz-Export mit Vollmaskierung** – dabei bleiben Beziehungen erhalten,
+persönliche Angaben von Personen mit Status `ja` oder `unbekannt` werden
+entfernt – ist eine **spätere Erweiterung**, die durch das bereits erfasste
+Kennzeichen vorbereitet wird.
 
 ## Bewusst weiterhin offene Fachentscheidungen
 
@@ -77,8 +97,13 @@ bleiben:
 | Thema | Gezielte Frage |
 | --- | --- |
 | Ereigniskatalog | Welche Ereignistypen über Heirat, Scheidung und Trennung hinaus werden aufgenommen? |
-| Erweiterte Personenfelder | Welche zusätzlichen Angaben (Orte, Beruf, Namensvarianten, Quellen) kommen nach dem MVP? |
-| Erweiterte Validierung | Welche Prüfungen jenseits des MVP-Minimums sind nötig? |
+| Mehrfach-Datensätze | Mehrere Wohnorte/Berufe und Quellen als eigene Datensätze |
+| Namensvarianten | Mehrere/frühere Namen und Schreibweisen |
+| Unscharfe Daten | Qualifizierer ca./vor/nach/zwischen (additiv zum Teildatum) |
+| Datenschutz-Export | Zweite Exportart mit Vollmaskierung |
+| Merge-Import | Zusammenführen mit bestehendem Bestand |
+| Archiv im Baum | Archivierte Personen einblenden und optisch markieren |
+| Generationstiefe | Einstellbare Tiefe für Vorfahren/Nachkommen |
 | GEDCOM | Welcher GEDCOM-Umfang wird später unterstützt? |
 | Medien | Werden Fotos oder Dokumente später ausgeschlossen, verlinkt oder lokal verwaltet? |
 
@@ -99,9 +124,12 @@ Formulare, Datenbankfelder oder UI-Darstellungen festgelegt werden.
 - Eine Person, auf die noch Beziehungen oder Ereignisse zeigen, kann archiviert,
   aber nicht ohne Weiteres endgültig gelöscht werden; das Löschen verlangt ein
   vorheriges Lösen der Verweise.
-- Der versionierte JSON-Export kann in einer frischen lokalen Installation für
-  den unterstützten Umfang ohne Datenverlust und unter Erhalt der
-  Datumspräzision wieder importiert werden (verlustfreie Rundreise).
-- Beim Export lebender Personen sind deren Angaben standardmäßig reduziert.
+- Das Voll-Backup (versioniertes JSON) kann in einer frischen, leeren
+  Installation ohne Datenverlust und unter Erhalt der Datumspräzision wieder
+  importiert werden (verlustfreie Rundreise). Ein Import in eine nicht-leere
+  Datenbank wird abgelehnt.
+- Eine neu angelegte Person hat den Lebend-Status `unbekannt`; widersprüchliche
+  Angaben (z. B. `ja` trotz Sterbedatum) werden gewarnt, nicht blockiert.
+- Archivierte Personen erscheinen nicht im Baum, aber markiert in der Suche.
 - Kernlogik bleibt ohne Browser-UI testbar; lokaler Start und
   produktionsnaher Build sind dokumentiert.

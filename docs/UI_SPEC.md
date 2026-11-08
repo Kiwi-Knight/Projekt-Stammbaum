@@ -50,19 +50,28 @@ Familienbeziehungen.
 
 Sie muss:
 
-- einen nachvollziehbaren Ausgangspunkt, etwa eine ausgewählte Person, bieten;
-- Personen und gültige Beziehungen verständlich anzeigen;
+- als Standard eine **Sanduhr** um die gewählte Person zeigen: Vorfahren nach
+  oben, Nachkommen nach unten, Partner daneben, Geschwister über gemeinsame
+  Eltern;
+- im MVP **alle** Generationen anzeigen (eine einstellbare Tiefe ist eine
+  spätere Erweiterung);
+- jede Person als **genau einen Knoten** darstellen (stabile Identität); führen
+  mehrere Pfade zur selben Person, wird verlinkt oder markiert statt dupliziert;
+- in der Personenbox **nur den Namen** zeigen; Lebensjahre und alle weiteren
+  Angaben erscheinen im Detailpanel;
 - unvollständige historische Angaben zeigen können, ohne fehlende
   Informationen zu erfinden;
 - Fälle wie unbekannte Eltern, Adoptionen, mehrere Partnerschaften und
   Trennungen oder Scheidungen nicht strukturell ausschließen;
+- **archivierte Personen ausblenden** (deren Einblenden mit Markierung ist eine
+  spätere UI-Einstellung);
 - dieselben Personen- und Beziehungsinformationen verwenden wie die
   interaktive Ansicht.
 
-Die visuelle Behandlung von Beziehungstypen, fehlenden Daten, archivierten
-Personen, Lebensereignissen und erweiterten Personenfeldern ist noch offen.
-Insbesondere wird nicht vorweggenommen, ob einzelne Fälle durch Farben,
-Linien, Symbole oder Text gekennzeichnet werden.
+Adoptionen, unbekannte Beziehungen und (später eingeblendete) archivierte
+Personen müssen optisch unterscheidbar sein. Die **genaue Gestaltung** (Farbe,
+Linie, Symbol oder Text) wird erst bei der UI-Umsetzung festgelegt; sie hat
+keine Rückwirkung auf das Datenmodell.
 
 ## Interaktive Stammbaumansicht
 
@@ -75,7 +84,9 @@ Stammbaumausschnitt, die Anzeige zusätzlicher Kontextinformationen und die
 Erkundung größerer oder unvollständiger Familienstrukturen lassen. Dabei gelten
 dieselben Daten- und Datenschutzregeln wie in der klassischen Ansicht.
 
-Zum verbindlichen MVP-Umfang gehören:
+Sie verwendet dieselbe Sanduhr-Datenbasis, dieselbe Ein-Knoten-pro-Person-Regel
+und dieselbe Box-/Detailpanel-Aufteilung wie die klassische Ansicht. Zum
+verbindlichen MVP-Umfang gehören zusätzlich:
 
 - Navigation zu einer anderen Person bzw. einem anderen Stammbaumausschnitt,
 - Zoomen und Verschieben (Pan),
@@ -106,13 +117,14 @@ die gemeinsame Daten- und Storage-Grenze erfolgen.
 
 Die Anwendung ist im MVP privat und lokal; öffentliche Darstellung und
 Freigabefunktionen sind ausgeschlossen. Jede Person trägt ein Lebend-Kennzeichen
-(`ja`, `nein`, `unbekannt`). Lokal sind alle Angaben voll sichtbar; die
-Reduktion/Maskierung lebender Personen greift im Export (standardmäßig aktiv,
-umschaltbar).
+(`ja`, `nein`, `unbekannt`). Lokal sind alle Angaben voll sichtbar. Im MVP
+steuert der Lebend-Status nur Anzeige und Warnungen; eine **Maskierung lebender
+Personen im Export ist im MVP nicht enthalten**, sondern eine spätere
+Erweiterung (Datenschutz-Export).
 
-Diese Regel gilt in beiden Ansichten identisch. Die UI darf keine getrennten
-oder widersprüchlichen Sichtbarkeits-, Maskierungs- oder Exportregeln je Ansicht
-einführen.
+Sobald die Maskierung eingeführt wird, gilt sie in beiden Ansichten und im
+Export identisch. Die UI darf keine getrennten oder widersprüchlichen
+Sichtbarkeits- oder Maskierungsregeln je Ansicht einführen.
 
 ## Bewusst weiterhin offene Fragen zur UI
 
@@ -123,9 +135,10 @@ bleibt die konkrete visuelle Umsetzung:
 
 | Entscheidung | Gezielte Folgefrage |
 | --- | --- |
-| Visuelle Kennzeichnung | Wie werden Beziehungstypen, fehlende Daten, archivierte Personen und der Lebend-Status dargestellt (Farbe, Linie, Symbol, Text)? |
-| Darstellung in der Ansicht | Welche der Kernfelder erscheinen direkt im Stammbaum und welche nur im Detailpanel? |
+| Visuelle Kennzeichnung | Mit welchen Mitteln (Farbe, Linie, Symbol, Text) werden Adoptionen, unbekannte Beziehungen und archivierte Personen unterschieden? (Die Unterscheidbarkeit als solche ist beschlossen.) |
 | Diagrammtechnik | Welche Bibliothek oder Eigenlösung setzt die interaktive Ansicht um? |
+| Generationstiefe | Wie wird die einstellbare Tiefe (später) bedient? |
+| Archiv-Einblenden | Wie werden archivierte Personen (später) im Baum ein-/ausgeblendet und markiert? |
 | Medien | Falls Medien später aufgenommen werden: wie werden sie in der UI dargestellt? |
 
 ## Prüfkriterien für eine spätere UI-Umsetzung
@@ -136,5 +149,7 @@ bleibt die konkrete visuelle Umsetzung:
   zur Validierung von Beziehungen.
 - Unvollständige Daten und die unterschiedlichen Beziehungstypen werden durch
   die UI weder ausgeschlossen noch verfälscht.
-- Die Datenschutzregel für lebende Personen (lokal sichtbar, im Export
-  reduziert) wird einheitlich auf beide Ansichten angewendet.
+- Jede Person erscheint pro Ansicht genau einmal; mehrere Pfade zur selben
+  Person erzeugen keine Scheinduplikate.
+- Der Lebend-Status wird einheitlich erfasst und angezeigt; eine spätere
+  Export-Maskierung lässt sich einheitlich auf beide Ansichten anwenden.

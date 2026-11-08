@@ -58,11 +58,14 @@ Für reine Dokumentationsaufträge gilt stattdessen:
 - Deployment-spezifische Werte kommen aus Umgebungsvariablen.
 - Migrationen sowie ein dokumentierter Backup-, Export- und Importpfad sind
   Teil des Produkts. Austauschformat ist ein eigenes, versioniertes JSON mit
-  stabilen IDs und verlustfreier Rundreise; GEDCOM ist eine spätere Erweiterung.
+  stabilen IDs und verlustfreier Rundreise. Im MVP gibt es ein Voll-Backup
+  (ohne Maskierung); der Import erfolgt nur in eine leere Datenbank.
+  Datenschutz-Export mit Maskierung, Merge-Import und GEDCOM sind spätere
+  Erweiterungen. Die Anwendung ist im MVP nur über `localhost` erreichbar.
 - Angaben zu lebenden Personen sind besonders schützenswert. Jede Person trägt
-  ein Lebend-Kennzeichen; lokal sind Angaben voll sichtbar, im Export werden
-  Angaben lebender Personen standardmäßig reduziert (umschaltbar). Die Regel
-  gilt zentral und für beide Ansichten, Suche sowie Export und Import gleich.
+  ein Lebend-Kennzeichen (Standardwert `unbekannt`); lokal sind Angaben voll
+  sichtbar. Im MVP steuert der Status nur Anzeige und Warnungen; eine
+  Export-Maskierung (dann zentral für beide Ansichten) ist spätere Erweiterung.
 - Das MVP benötigt keine Benutzer-, Rollen- oder Session-Logik. Eine spätere
   Mehrbenutzerfähigkeit wird durch klare Schichtengrenzen vorbereitet, nicht
   durch vorgezogene Authentifizierungsfunktionen.

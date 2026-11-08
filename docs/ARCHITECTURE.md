@@ -72,13 +72,17 @@ Datenschutzregeln halten.
 ## Datenschutz, Portabilität und spätere Erweiterung
 
 - Angaben zu lebenden Personen sind auch bei lokaler Nutzung besonders
-  schützenswert. Die Schutzregel (lokal voll sichtbar, im Export standardmäßig
-  reduziert) wird zentral umgesetzt, nicht pro UI-Ansicht.
+  schützenswert. Der Lebend-Status wird je Person erfasst; im MVP steuert er nur
+  Anzeige und Warnungen. Eine Export-Maskierung (Datenschutz-Export) wird später
+  zentral umgesetzt, nicht pro UI-Ansicht.
 - Datenbankverbindung, Storage und spätere Hosting-Konfiguration stammen aus
-  der Umgebung; gespeicherte Daten enthalten keine lokalen absoluten Pfade.
+  der Umgebung; gespeicherte Daten enthalten keine lokalen absoluten Pfade. Die
+  Anwendung ist im MVP nur über `localhost` erreichbar.
 - Migrationen sowie ein dokumentierter Backup-, Export- und Importpfad gehören
-  zum Produkt. Als Austauschformat dient ein eigenes, versioniertes
-  JSON-Format mit stabilen IDs; GEDCOM ist eine spätere Erweiterung.
+  zum Produkt. Im MVP gibt es ein Voll-Backup (ohne Maskierung); der Import
+  erfolgt nur in eine leere Datenbank. Als Austauschformat dient ein eigenes,
+  versioniertes JSON-Format mit stabilen IDs; Datenschutz-Export, Merge-Import
+  und GEDCOM sind spätere Erweiterungen.
 - Medien werden hinter einer Storage-Schnittstelle gekapselt. Eine
   Medienverwaltung ist nicht Teil des MVP.
 - Eine spätere Mehrbenutzerfähigkeit wird durch die Trennung von Domain, UI
