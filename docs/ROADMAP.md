@@ -22,6 +22,31 @@ Grundsätze: Reihenfolge ist bottom-up (keine UI vor Application/Infrastructure)
 Fachlogik bleibt getrennt von UI und Infrastruktur. Keine Abhängigkeit ohne
 begründeten Nutzen. Keine realen Personendaten im Repository.
 
+## Session-Start (Copy & Paste)
+
+Für jedes Paket eine **neue** Chatsession öffnen und diesen Text einfügen, nur
+die Paketnummer anpassen:
+
+```
+Arbeite am Projekt Stammbaum. Setze Paket P1 um.
+
+Vorgehen:
+1. Lies docs/ROADMAP.md und das dort bei P1 genannte Doku-Kapitel – sonst nichts.
+2. Prüfe zuerst, was im Code schon existiert, und mach von dort weiter.
+3. Bestätige die Akzeptanzkriterien ("Verify") von P1, setze genau dieses eine
+   Paket um und schreibe fokussierte automatisierte Tests.
+4. Führe die Prüfung aus und halte die Abschlusskriterien aus CLAUDE.md ein.
+5. Setze den Status von P1 in docs/ROADMAP.md auf "erledigt".
+6. Committe das Ergebnis mit der Nachricht "P1: <kurzbeschreibung>".
+
+Halte dich strikt an die bestätigten Entscheidungen in den Docs. Triff keine
+neuen Fachentscheidungen eigenständig – offene Punkte bleiben offen.
+```
+
+**Nach einem Abbruch (z. B. Tokens weg):** nicht die alte Session fortsetzen,
+sondern eine neue mit demselben Text starten. Der wahre Stand liegt im Code, in
+den Tests und in der Statusspalte unten – nicht im Chatverlauf.
+
 ## Statusübersicht
 
 | ID | Paket | Status |
