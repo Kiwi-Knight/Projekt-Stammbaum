@@ -37,7 +37,8 @@ Vorgehen:
    Paket um und schreibe fokussierte automatisierte Tests.
 4. Führe die Prüfung aus und halte die Abschlusskriterien aus CLAUDE.md ein.
 5. Setze den Status von P1 in docs/ROADMAP.md auf "erledigt".
-6. Committe das Ergebnis mit der Nachricht "P1: <kurzbeschreibung>".
+6. Committe das Ergebnis mit der Nachricht "P1: <kurzbeschreibung>" und pushe
+   es anschließend mit "git push".
 
 Halte dich strikt an die bestätigten Entscheidungen in den Docs. Triff keine
 neuen Fachentscheidungen eigenständig – offene Punkte bleiben offen.
