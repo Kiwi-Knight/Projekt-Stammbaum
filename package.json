@@ -1,0 +1,17 @@
+{
+  "name": "stammbaum",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Private Stammbaum-Webanwendung (lokales MVP)",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.0"
+  }
+}

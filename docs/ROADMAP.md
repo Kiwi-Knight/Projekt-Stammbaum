@@ -53,7 +53,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | ID | Paket | Status |
 | --- | --- | --- |
 | P0 | Projektgerüst & Werkzeuge | offen |
-| P1 | Teildatum-Wertobjekt | offen |
+| P1 | Teildatum-Wertobjekt | erledigt |
 | P2 | Domain-Typen & Schemas | offen |
 | P3 | Domain-Validierung | offen |
 | P4 | DB-Schema & Migrationen | offen |
@@ -81,6 +81,12 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   PostgreSQL hoch.
 - **Abhängigkeit:** —
 - **Doku-Kapitel:** ARCHITECTURE (Technische Ausgangsbasis, Schichtengrenzen).
+- **Stand:** Mit P1 minimal vorgezogen, nur für die Domain-Tests:
+  `package.json` mit den Scripts `test` (Vitest) und `typecheck`
+  (`tsc --noEmit`), `tsconfig.json` sowie TypeScript 6.0, Vitest und Zod.
+  TypeScript bleibt bei 6.0, weil typescript-eslint TypeScript 7 noch nicht
+  unterstützt. Voraussetzung ist Node.js (LTS; Vitest 5 verlangt mindestens
+  22.12). Alles Übrige aus P0 ist offen.
 
 ### P1 — Teildatum-Wertobjekt
 - **Inhalt:** Wertobjekt für Teildatum mit den Präzisionsstufen exakt (Tag,
@@ -95,6 +101,8 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Tagesdatum erfindet.
 - **Abhängigkeit:** P0.
 - **Doku-Kapitel:** DOMAIN_MODEL (Datumsangaben und historische Unsicherheit).
+- **Ergebnis:** `src/domain/teildatum.ts` mit Tests; offene Punkte in
+  `docs/OFFENE_PUNKTE.md`.
 
 ### P2 — Domain-Typen & Schemas
 - **Inhalt:** Typen für Person (erweiterter Kern: Vorname, Nachname,
@@ -225,6 +233,9 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 
 ## Querschnittliche Hinweise
 
+- Fachliche Fragen, die bei der Umsetzung auftauchen, werden in
+  `docs/OFFENE_PUNKTE.md` gesammelt und erst nach Konsolidierung durch den
+  Benutzer in die Fachdokumente übernommen.
 - Der Lebend-Status existiert ab P2 und steuert im MVP nur Anzeige/Warnungen;
   eine Export-Maskierung ist **nicht** Teil von P0–P13.
 - Datum-Doppelpflege ist durch den Grundsatz „Datum nur im Ereignis" (P2/P7)
