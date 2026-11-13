@@ -52,7 +52,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 
 | ID | Paket | Status |
 | --- | --- | --- |
-| P0 | Projektgerüst & Werkzeuge | offen |
+| P0 | Projektgerüst & Werkzeuge | in Arbeit |
 | P1 | Teildatum-Wertobjekt | erledigt |
 | P2 | Domain-Typen & Schemas | offen |
 | P3 | Domain-Validierung | offen |
@@ -81,12 +81,15 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   PostgreSQL hoch.
 - **Abhängigkeit:** —
 - **Doku-Kapitel:** ARCHITECTURE (Technische Ausgangsbasis, Schichtengrenzen).
-- **Stand:** Mit P1 minimal vorgezogen, nur für die Domain-Tests:
-  `package.json` mit den Scripts `test` (Vitest) und `typecheck`
-  (`tsc --noEmit`), `tsconfig.json` sowie TypeScript 6.0, Vitest und Zod.
-  TypeScript bleibt bei 6.0, weil typescript-eslint TypeScript 7 noch nicht
-  unterstützt. Voraussetzung ist Node.js (LTS; Vitest 5 verlangt mindestens
-  22.12). Alles Übrige aus P0 ist offen.
+- **Stand:** Umgesetzt und geprüft: `npm run dev` und `npm start` lauschen
+  nur auf localhost und sind aus dem Netzwerk nicht erreichbar; `npm test`,
+  `npm run lint`, `npm run typecheck` und `npm run build` sind grün. Die
+  Schichtengrenzen prüft ESLint. **Offen:** Verify „`docker compose up` bringt
+  PostgreSQL hoch“, weil Docker auf dem Entwicklungsrechner noch nicht
+  installiert ist; danach Status auf „erledigt“ setzen. `db:migrate` ist bis
+  P4 ein Platzhalter (`scripts/db-migrate.mjs`). TypeScript bleibt bei 6.0
+  und ESLint bei 9, weil typescript-eslint bzw. die Plugins von
+  `eslint-config-next` die neueren Versionen noch nicht unterstützen.
 
 ### P1 — Teildatum-Wertobjekt
 - **Inhalt:** Wertobjekt für Teildatum mit den Präzisionsstufen exakt (Tag,

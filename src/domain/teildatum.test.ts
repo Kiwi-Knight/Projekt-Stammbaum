@@ -15,7 +15,11 @@ const tag = (jahr: number, monat: number, t: number): Teildatum => ({
   monat,
   tag: t,
 });
-const monat = (jahr: number, m: number): Teildatum => ({ praezision: "monat", jahr, monat: m });
+const monat = (jahr: number, m: number): Teildatum => ({
+  praezision: "monat",
+  jahr,
+  monat: m,
+});
 const jahr = (j: number): Teildatum => ({ praezision: "jahr", jahr: j });
 const unbekannt: Teildatum = { praezision: "unbekannt" };
 
@@ -43,22 +47,43 @@ describe("parseTeildatum", () => {
     ["Unbekannt", unbekannt],
     ["", unbekannt],
     ["   ", unbekannt],
-  ])("liest „%s“ mit genau der angegebenen Genauigkeit", (eingabe, erwartet) => {
-    expect(parseTeildatum(eingabe)).toStrictEqual({ ok: true, wert: erwartet });
-  });
+  ])(
+    "liest „%s“ mit genau der angegebenen Genauigkeit",
+    (eingabe, erwartet) => {
+      expect(parseTeildatum(eingabe)).toStrictEqual({
+        ok: true,
+        wert: erwartet,
+      });
+    },
+  );
 
   it("ergänzt bei einer Jahresangabe weder Monat noch Tag", () => {
     const ergebnis = parseTeildatum("1920");
 
-    expect(ergebnis).toStrictEqual({ ok: true, wert: { praezision: "jahr", jahr: 1920 } });
+    expect(ergebnis).toStrictEqual({
+      ok: true,
+      wert: { praezision: "jahr", jahr: 1920 },
+    });
     expect(ergebnis.ok && ergebnis.wert).not.toHaveProperty("monat");
     expect(ergebnis.ok && ergebnis.wert).not.toHaveProperty("tag");
   });
 
   it.each([
-    ["31.04.1920", "tag", "Der Tag muss im April 1920 zwischen 1 und 30 liegen."],
-    ["29.02.1900", "tag", "Der Tag muss im Februar 1900 zwischen 1 und 28 liegen."],
-    ["30. Februar 1920", "tag", "Der Tag muss im Februar 1920 zwischen 1 und 29 liegen."],
+    [
+      "31.04.1920",
+      "tag",
+      "Der Tag muss im April 1920 zwischen 1 und 30 liegen.",
+    ],
+    [
+      "29.02.1900",
+      "tag",
+      "Der Tag muss im Februar 1900 zwischen 1 und 28 liegen.",
+    ],
+    [
+      "30. Februar 1920",
+      "tag",
+      "Der Tag muss im Februar 1920 zwischen 1 und 29 liegen.",
+    ],
     ["0.06.1920", "tag", "Der Tag muss im Juni 1920 zwischen 1 und 30 liegen."],
     ["13.1920", "monat", MELDUNG_MONAT],
     ["00.1920", "monat", MELDUNG_MONAT],
@@ -68,20 +93,34 @@ describe("parseTeildatum", () => {
       "monat",
       "„Juno“ ist kein bekannter Monatsname. Bitte den Monat ausschreiben (z. B. „Juni“) oder als Zahl angeben.",
     ],
-  ])("lehnt „%s“ mit verständlicher Meldung ab (%s)", (eingabe, code, meldung) => {
-    expect(parseTeildatum(eingabe)).toStrictEqual({ ok: false, fehler: { code, meldung } });
-  });
-
-  it.each(["12.06.20", "1920-06-12", "Juni", "12. Juni", "12.06.", "1920.06.12", "12 06 1920", "abc"])(
-    "lehnt das nicht unterstützte Format „%s“ ab",
-    (eingabe) => {
-      const ergebnis = parseTeildatum(eingabe);
-
-      expect(ergebnis.ok).toBe(false);
-      expect(ergebnis.ok || ergebnis.fehler.code).toBe("format");
-      expect(ergebnis.ok || ergebnis.fehler.meldung).toContain(`„${eingabe.trim()}“ ist kein gültiges Datum`);
+  ])(
+    "lehnt „%s“ mit verständlicher Meldung ab (%s)",
+    (eingabe, code, meldung) => {
+      expect(parseTeildatum(eingabe)).toStrictEqual({
+        ok: false,
+        fehler: { code, meldung },
+      });
     },
   );
+
+  it.each([
+    "12.06.20",
+    "1920-06-12",
+    "Juni",
+    "12. Juni",
+    "12.06.",
+    "1920.06.12",
+    "12 06 1920",
+    "abc",
+  ])("lehnt das nicht unterstützte Format „%s“ ab", (eingabe) => {
+    const ergebnis = parseTeildatum(eingabe);
+
+    expect(ergebnis.ok).toBe(false);
+    expect(ergebnis.ok || ergebnis.fehler.code).toBe("format");
+    expect(ergebnis.ok || ergebnis.fehler.meldung).toContain(
+      `„${eingabe.trim()}“ ist kein gültiges Datum`,
+    );
+  });
 });
 
 describe("formatiereTeildatum", () => {
@@ -112,11 +151,16 @@ describe("Round-trip ohne erfundene Genauigkeit", () => {
   ];
 
   it.each(beispiele)("Formatieren und erneutes Parsen erhält %o", (datum) => {
-    expect(parseTeildatum(formatiereTeildatum(datum))).toStrictEqual({ ok: true, wert: datum });
+    expect(parseTeildatum(formatiereTeildatum(datum))).toStrictEqual({
+      ok: true,
+      wert: datum,
+    });
   });
 
   it.each(beispiele)("JSON-Serialisierung und Schema erhalten %o", (datum) => {
-    expect(teildatumSchema.parse(JSON.parse(JSON.stringify(datum)))).toStrictEqual(datum);
+    expect(
+      teildatumSchema.parse(JSON.parse(JSON.stringify(datum))),
+    ).toStrictEqual(datum);
   });
 
   it("macht aus „1920“ auch nach mehreren Durchläufen kein Tagesdatum", () => {
@@ -126,7 +170,9 @@ describe("Round-trip ohne erfundene Genauigkeit", () => {
       const ergebnis = parseTeildatum(text);
       expect(ergebnis).toStrictEqual({ ok: true, wert: jahr(1920) });
 
-      const gespeichert = JSON.parse(JSON.stringify(ergebnis.ok && ergebnis.wert));
+      const gespeichert = JSON.parse(
+        JSON.stringify(ergebnis.ok && ergebnis.wert),
+      );
       text = formatiereTeildatum(teildatumSchema.parse(gespeichert));
     }
 
@@ -135,24 +181,43 @@ describe("Round-trip ohne erfundene Genauigkeit", () => {
 });
 
 describe("teildatumSchema", () => {
-  it.each([tag(1920, 6, 12), tag(2000, 2, 29), monat(1920, 6), jahr(1920), unbekannt])(
-    "akzeptiert %o",
-    (datum) => {
-      expect(teildatumSchema.safeParse(datum).success).toBe(true);
-    },
-  );
+  it.each([
+    tag(1920, 6, 12),
+    tag(2000, 2, 29),
+    monat(1920, 6),
+    jahr(1920),
+    unbekannt,
+  ])("akzeptiert %o", (datum) => {
+    expect(teildatumSchema.safeParse(datum).success).toBe(true);
+  });
 
   it.each<[unknown, (string | number)[], string]>([
-    [{ praezision: "tag", jahr: 1920, monat: 2, tag: 30 }, ["tag"], "Der Tag muss im Februar 1920 zwischen 1 und 29 liegen."],
-    [{ praezision: "tag", jahr: 1900, monat: 2, tag: 29 }, ["tag"], "Der Tag muss im Februar 1900 zwischen 1 und 28 liegen."],
+    [
+      { praezision: "tag", jahr: 1920, monat: 2, tag: 30 },
+      ["tag"],
+      "Der Tag muss im Februar 1920 zwischen 1 und 29 liegen.",
+    ],
+    [
+      { praezision: "tag", jahr: 1900, monat: 2, tag: 29 },
+      ["tag"],
+      "Der Tag muss im Februar 1900 zwischen 1 und 28 liegen.",
+    ],
     [{ praezision: "monat", jahr: 1920, monat: 13 }, ["monat"], MELDUNG_MONAT],
     [{ praezision: "monat", jahr: 1920 }, ["monat"], MELDUNG_MONAT],
     [{ praezision: "jahr", jahr: 0 }, ["jahr"], MELDUNG_JAHR],
     [{ praezision: "jahr", jahr: 10000 }, ["jahr"], MELDUNG_JAHR],
     [{ praezision: "jahr", jahr: 1920.5 }, ["jahr"], MELDUNG_JAHR],
     [{ praezision: "jahr", jahr: "1920" }, ["jahr"], MELDUNG_JAHR],
-    [{ praezision: "jahr", jahr: 1920, monat: 6 }, [], "Für diese Präzision nicht zulässige Angabe(n): monat."],
-    [{ praezision: "unbekannt", jahr: 1920 }, [], "Für diese Präzision nicht zulässige Angabe(n): jahr."],
+    [
+      { praezision: "jahr", jahr: 1920, monat: 6 },
+      [],
+      "Für diese Präzision nicht zulässige Angabe(n): monat.",
+    ],
+    [
+      { praezision: "unbekannt", jahr: 1920 },
+      [],
+      "Für diese Präzision nicht zulässige Angabe(n): jahr.",
+    ],
     [{ praezision: "woche", jahr: 1920 }, ["praezision"], MELDUNG_PRAEZISION],
     [{ jahr: 1920 }, ["praezision"], MELDUNG_PRAEZISION],
     ["1920", [], MELDUNG_PRAEZISION],
@@ -161,7 +226,9 @@ describe("teildatumSchema", () => {
     const ergebnis = teildatumSchema.safeParse(eingabe);
 
     expect(ergebnis.success).toBe(false);
-    expect(ergebnis.error?.issues).toEqual([expect.objectContaining({ path: pfad, message: meldung })]);
+    expect(ergebnis.error?.issues).toEqual([
+      expect.objectContaining({ path: pfad, message: meldung }),
+    ]);
   });
 });
 
@@ -193,9 +260,11 @@ describe("sortiereNachTeildatum", () => {
     readonly datum: Teildatum;
   }
 
-  const eintrag = (name: string, datum: Teildatum): Eintrag => Object.freeze({ name, datum });
+  const eintrag = (name: string, datum: Teildatum): Eintrag =>
+    Object.freeze({ name, datum });
   const namen = (liste: readonly Eintrag[]) => liste.map((e) => e.name);
-  const sortiere = (liste: readonly Eintrag[]) => sortiereNachTeildatum(liste, (e) => e.datum);
+  const sortiere = (liste: readonly Eintrag[]) =>
+    sortiereNachTeildatum(liste, (e) => e.datum);
 
   it("sortiert gemischte Präzisionen nach dem frühestmöglichen Tag", () => {
     const liste = Object.freeze([
@@ -209,7 +278,13 @@ describe("sortiereNachTeildatum", () => {
 
     const ergebnis = sortiere(liste);
 
-    expect(namen(ergebnis.datiert)).toEqual(["Mai 1919", "3. Mai 1919", "1920", "Juni 1920", "1921"]);
+    expect(namen(ergebnis.datiert)).toEqual([
+      "Mai 1919",
+      "3. Mai 1919",
+      "1920",
+      "Juni 1920",
+      "1921",
+    ]);
     expect(namen(ergebnis.undatiert)).toEqual(["ohne Datum"]);
   });
 
@@ -217,8 +292,14 @@ describe("sortiereNachTeildatum", () => {
     const nurJahr = eintrag("1920", jahr(1920));
     const juni = eintrag("Juni 1920", monat(1920, 6));
 
-    expect(namen(sortiere([juni, nurJahr]).datiert)).toEqual(["1920", "Juni 1920"]);
-    expect(namen(sortiere([nurJahr, juni]).datiert)).toEqual(["1920", "Juni 1920"]);
+    expect(namen(sortiere([juni, nurJahr]).datiert)).toEqual([
+      "1920",
+      "Juni 1920",
+    ]);
+    expect(namen(sortiere([nurJahr, juni]).datiert)).toEqual([
+      "1920",
+      "Juni 1920",
+    ]);
     // Die Sortierung behauptet keine zeitliche Reihenfolge:
     expect(vergleicheTeildaten(nurJahr.datum, juni.datum)).toBe("unbestimmt");
   });
@@ -232,7 +313,9 @@ describe("sortiereNachTeildatum", () => {
     ];
 
     expect(namen(sortiere(liste).datiert)).toEqual(namen(liste));
-    expect(namen(sortiere([...liste].reverse()).datiert)).toEqual(namen([...liste].reverse()));
+    expect(namen(sortiere([...liste].reverse()).datiert)).toEqual(
+      namen([...liste].reverse()),
+    );
   });
 
   it("gibt unbekannte Angaben getrennt und in Eingabereihenfolge zurück", () => {
@@ -250,7 +333,10 @@ describe("sortiereNachTeildatum", () => {
   });
 
   it("verändert weder die Eingabeliste noch die Daten", () => {
-    const liste = Object.freeze([eintrag("1921", jahr(1921)), eintrag("1920", jahr(1920))]);
+    const liste = Object.freeze([
+      eintrag("1921", jahr(1921)),
+      eintrag("1920", jahr(1920)),
+    ]);
 
     const ergebnis = sortiere(liste);
 

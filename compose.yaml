@@ -1,0 +1,25 @@
+# Lokale PostgreSQL für die Entwicklung (optional, siehe README.md).
+# Zugangsdaten kommen aus .env (Vorlage: .env.example).
+name: stammbaum
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:?POSTGRES_USER fehlt - bitte .env aus .env.example anlegen}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt - bitte .env aus .env.example anlegen}"
+      POSTGRES_DB: "${POSTGRES_DB:?POSTGRES_DB fehlt - bitte .env aus .env.example anlegen}"
+    ports:
+      # Nur auf localhost veröffentlichen, nie im Netzwerk.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Ab PostgreSQL 18 liegt das Datenverzeichnis unter /var/lib/postgresql.
+      - db-daten:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-daten:

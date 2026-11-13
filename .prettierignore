@@ -1,0 +1,7 @@
+# Prettier beachtet zusätzlich .gitignore.
+
+# Wird von npm verwaltet.
+package-lock.json
+
+# Dokumentation wird nicht automatisch umformatiert.
+*.md

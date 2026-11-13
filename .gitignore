@@ -12,6 +12,13 @@
 # Tests / Coverage
 /coverage
 
+# TypeScript / Next.js (generiert)
+*.tsbuildinfo
+next-env.d.ts
+
+# Zertifikate und Schlüssel
+*.pem
+
 # Umgebungsvariablen (niemals committen)
 .env
 .env.*

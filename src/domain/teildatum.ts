@@ -30,7 +30,11 @@ export type Teildatum =
       readonly monat: number;
       readonly tag: number;
     }
-  | { readonly praezision: "monat"; readonly jahr: number; readonly monat: number }
+  | {
+      readonly praezision: "monat";
+      readonly jahr: number;
+      readonly monat: number;
+    }
   | { readonly praezision: "jahr"; readonly jahr: number }
   | { readonly praezision: "unbekannt" };
 
@@ -134,7 +138,9 @@ function pruefeTeildatum(datum: Teildatum): TeildatumFehler | undefined {
   if (datum.praezision === "unbekannt") {
     return undefined;
   }
-  if (!istGanzzahlZwischen(datum.jahr, TEILDATUM_JAHR_MIN, TEILDATUM_JAHR_MAX)) {
+  if (
+    !istGanzzahlZwischen(datum.jahr, TEILDATUM_JAHR_MIN, TEILDATUM_JAHR_MAX)
+  ) {
     return { code: "jahr", meldung: MELDUNG_JAHR };
   }
   if (datum.praezision === "jahr") {
@@ -194,21 +200,33 @@ export const teildatumSchema = z
         { error: meldungFuerObjekt },
       ),
       z.strictObject(
-        { praezision: z.literal("monat"), jahr: zahl(MELDUNG_JAHR), monat: zahl(MELDUNG_MONAT) },
+        {
+          praezision: z.literal("monat"),
+          jahr: zahl(MELDUNG_JAHR),
+          monat: zahl(MELDUNG_MONAT),
+        },
         { error: meldungFuerObjekt },
       ),
       z.strictObject(
         { praezision: z.literal("jahr"), jahr: zahl(MELDUNG_JAHR) },
         { error: meldungFuerObjekt },
       ),
-      z.strictObject({ praezision: z.literal("unbekannt") }, { error: meldungFuerObjekt }),
+      z.strictObject(
+        { praezision: z.literal("unbekannt") },
+        { error: meldungFuerObjekt },
+      ),
     ],
     { error: MELDUNG_PRAEZISION },
   )
   .superRefine((datum, ctx) => {
     const fehler = pruefeTeildatum(datum);
     if (fehler) {
-      ctx.addIssue({ code: "custom", message: fehler.meldung, path: [fehler.code], input: datum });
+      ctx.addIssue({
+        code: "custom",
+        message: fehler.meldung,
+        path: [fehler.code],
+        input: datum,
+      });
     }
   }) satisfies z.ZodType<Teildatum>;
 
@@ -253,7 +271,11 @@ export function parseTeildatum(eingabe: string): TeildatumErgebnis {
 
   treffer = MUSTER_MONAT_ZAHL.exec(text);
   if (treffer) {
-    return alsErgebnis({ praezision: "monat", jahr: Number(treffer[2]), monat: Number(treffer[1]) });
+    return alsErgebnis({
+      praezision: "monat",
+      jahr: Number(treffer[2]),
+      monat: Number(treffer[1]),
+    });
   }
 
   treffer = MUSTER_TAG_ZAHL.exec(text);
@@ -281,7 +303,12 @@ export function parseTeildatum(eingabe: string): TeildatumErgebnis {
     const monat = monatAusName(name);
     return monat === undefined
       ? unbekannterMonatsname(name)
-      : alsErgebnis({ praezision: "tag", jahr: Number(treffer[3]), monat, tag: Number(treffer[1]) });
+      : alsErgebnis({
+          praezision: "tag",
+          jahr: Number(treffer[3]),
+          monat,
+          tag: Number(treffer[1]),
+        });
   }
 
   return {
@@ -340,7 +367,11 @@ function spanne(datum: Teildatum): Spanne {
     case "monat":
       return {
         fruehestens: ordnungsschluessel(datum.jahr, datum.monat, 1),
-        spaetestens: ordnungsschluessel(datum.jahr, datum.monat, tageImMonat(datum.jahr, datum.monat)),
+        spaetestens: ordnungsschluessel(
+          datum.jahr,
+          datum.monat,
+          tageImMonat(datum.jahr, datum.monat),
+        ),
       };
     case "jahr":
       return {
@@ -348,7 +379,10 @@ function spanne(datum: Teildatum): Spanne {
         spaetestens: ordnungsschluessel(datum.jahr, 12, 31),
       };
     case "unbekannt":
-      return { fruehestens: Number.NEGATIVE_INFINITY, spaetestens: Number.POSITIVE_INFINITY };
+      return {
+        fruehestens: Number.NEGATIVE_INFINITY,
+        spaetestens: Number.POSITIVE_INFINITY,
+      };
   }
 }
 
@@ -369,7 +403,8 @@ export function vergleicheTeildaten(a: Teildatum, b: Teildatum): Zeitvergleich {
     return "nachher";
   }
   const beideEinTag =
-    spanneA.fruehestens === spanneA.spaetestens && spanneB.fruehestens === spanneB.spaetestens;
+    spanneA.fruehestens === spanneA.spaetestens &&
+    spanneB.fruehestens === spanneB.spaetestens;
   if (beideEinTag && spanneA.fruehestens === spanneB.fruehestens) {
     return "gleich";
   }
