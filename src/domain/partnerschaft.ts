@@ -9,6 +9,8 @@
  * - Keine Annahme über Geschlecht oder Familienstand: Die beiden Personen
  *   haben keine Rollen, ihre Reihenfolge hat keine fachliche Bedeutung.
  * - Der Status wird manuell gesetzt und nicht aus Ereignissen abgeleitet.
+ * - Art und Status einer neuen Partnerschaft sind mit „unbekannt“ vorbelegt
+ *   (`erstellePartnerschaft`).
  * - Keine eigenen Datumsfelder: Heirat, Scheidung und Trennung leben
  *   ausschließlich als verknüpfte Lebensereignisse.
  * - Mehrere Partnerschaften zwischen denselben Personen sind erlaubt
@@ -61,20 +63,73 @@ export interface Partnerschaft {
   readonly status: PartnerschaftStatus;
 }
 
+/** Schema für die beiden beteiligten Personen, ohne Rollen. */
+function personenPaarSchema() {
+  return z.tuple(
+    [personIdSchema("Personen-ID"), personIdSchema("Personen-ID")],
+    {
+      error: feldFehler(
+        "Personen",
+        "Die Angabe „Personen“ muss genau zwei Personen-IDs enthalten.",
+      ),
+    },
+  );
+}
+
 export const partnerschaftSchema = z.strictObject(
   {
     id: partnerschaftIdSchema(),
-    personIds: z.tuple(
-      [personIdSchema("Personen-ID"), personIdSchema("Personen-ID")],
-      {
-        error: feldFehler(
-          "Personen",
-          "Die Angabe „Personen“ muss genau zwei Personen-IDs enthalten.",
-        ),
-      },
-    ),
+    personIds: personenPaarSchema(),
     art: auswahlSchema(PARTNERSCHAFT_ARTEN, "Art"),
     status: auswahlSchema(PARTNERSCHAFT_STATUS, "Status"),
   },
   { error: objektFehler("eine Partnerschaft") },
 ) satisfies z.ZodType<Partnerschaft>;
+
+/** Vorbelegung der Art einer neuen Partnerschaft. */
+export const PARTNERSCHAFT_ART_STANDARD: PartnerschaftArt = "unbekannt";
+
+/** Vorbelegung des Status einer neuen Partnerschaft. */
+export const PARTNERSCHAFT_STATUS_STANDARD: PartnerschaftStatus = "unbekannt";
+
+/** Angaben für eine neue Partnerschaft; Art und Status sind optional. */
+export interface NeuePartnerschaftDaten {
+  readonly personIds: readonly [PersonId, PersonId];
+  readonly art?: PartnerschaftArt;
+  readonly status?: PartnerschaftStatus;
+}
+
+/**
+ * Schema für die Angaben einer neuen Partnerschaft (z. B. aus einem
+ * Formular). Die beiden Personen sind Pflicht; Art und Status sind optional,
+ * die Vorbelegung setzt `erstellePartnerschaft`.
+ */
+export const neuePartnerschaftSchema = z.strictObject(
+  {
+    personIds: personenPaarSchema(),
+    art: auswahlSchema(PARTNERSCHAFT_ARTEN, "Art").optional(),
+    status: auswahlSchema(PARTNERSCHAFT_STATUS, "Status").optional(),
+  },
+  { error: objektFehler("eine neue Partnerschaft") },
+) satisfies z.ZodType<NeuePartnerschaftDaten>;
+
+/**
+ * Erstellt eine neue Partnerschaft. Ohne Angabe sind Art und Status
+ * „unbekannt“.
+ *
+ * Erwartet geprüfte Angaben, z. B. aus `neuePartnerschaftSchema`. Die ID wird
+ * von außen vergeben, damit die Funktion deterministisch bleibt. Dass die
+ * beiden Personen erfasst und verschieden sind, prüft `pruefePartnerschaft`.
+ */
+export function erstellePartnerschaft(
+  id: PartnerschaftId,
+  daten: NeuePartnerschaftDaten,
+): Partnerschaft {
+  const [erste, zweite] = daten.personIds;
+  return {
+    id,
+    personIds: [erste, zweite],
+    art: daten.art ?? PARTNERSCHAFT_ART_STANDARD,
+    status: daten.status ?? PARTNERSCHAFT_STATUS_STANDARD,
+  };
+}

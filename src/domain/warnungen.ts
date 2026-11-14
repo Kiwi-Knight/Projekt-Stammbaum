@@ -1,15 +1,15 @@
 /**
  * Warnungen – nicht-blockierende Hinweise der Domain-Validierung.
  *
- * Fachliche Grundlage: docs/DOMAIN_MODEL.md, Kapitel „Fachliche Konzepte“
- * (Eltern-Kind-Beziehung: Duplikat-Warnung; Partnerschaft: Status im
- * Widerspruch zu Ereignissen) sowie „Datumsangaben und historische
- * Unsicherheit“ (Lebend-Status).
+ * Fachliche Grundlage: docs/DOMAIN_MODEL.md, Abschnitt „Validierung und
+ * Warnungen“.
  *
  * - Eine Warnung blockiert nie: Die Eingabe gewinnt, und es wird nichts
- *   automatisch geändert oder zusammengeführt. Der Benutzer entscheidet.
+ *   automatisch geändert, zusammengeführt oder wiederhergestellt. Der
+ *   Benutzer entscheidet.
  * - Die Funktionen sind rein und liefern alle Warnungen als Liste; eine leere
- *   Liste bedeutet: kein Hinweis.
+ *   Liste bedeutet: kein Hinweis. Ein Quittieren einzelner Warnungen ist im
+ *   MVP nicht vorgesehen, eine Warnung erscheint bei jeder Prüfung erneut.
  */
 
 import type { ElternKindBeziehung } from "./eltern-kind-beziehung";
@@ -18,7 +18,11 @@ import type {
   LebensereignisId,
   LebensereignisTyp,
 } from "./lebensereignis";
-import type { Partnerschaft, PartnerschaftId } from "./partnerschaft";
+import type {
+  Partnerschaft,
+  PartnerschaftArt,
+  PartnerschaftId,
+} from "./partnerschaft";
 import type { Person, PersonId } from "./person";
 import {
   formatiereTeildatum,
@@ -47,9 +51,15 @@ export type Warnung =
       readonly ereignisIds: readonly LebensereignisId[];
     }
   | {
-      readonly code: "lebend-trotz-sterbedatum";
+      readonly code: "lebend-trotz-todesangaben";
       readonly meldung: string;
       readonly personId: PersonId;
+    }
+  | {
+      readonly code: "verweis-auf-archivierte-person";
+      readonly meldung: string;
+      /** Die archivierten Personen, auf die verwiesen wird. */
+      readonly personIds: readonly PersonId[];
     };
 
 export type WarnungCode = Warnung["code"];
@@ -57,80 +67,114 @@ export type WarnungCode = Warnung["code"];
 /** Datenbestand, gegen den eine neue oder geänderte Person geprüft wird. */
 export interface PersonPruefbestand {
   /**
-   * Die bereits erfassten Personen, mit denen verglichen wird. Die geprüfte
-   * Person selbst (gleiche ID) wird übersprungen. Ob archivierte Personen
-   * dazugehören, entscheidet der Aufrufer (offene Fachentscheidung, siehe
-   * docs/OFFENE_PUNKTE.md).
+   * Die bereits erfassten Personen einschließlich der archivierten, mit denen
+   * verglichen wird; archivierte werden in der Meldung gekennzeichnet. Die
+   * geprüfte Person selbst (gleiche ID) wird übersprungen.
    */
   readonly personen: readonly Person[];
   /** Eltern-Kind-Beziehungen, aus denen gemeinsame Eltern ermittelt werden. */
   readonly elternKindBeziehungen: readonly ElternKindBeziehung[];
 }
 
-/**
- * Ereignistypen, denen der Status „bestehend“ widerspricht. Fachlich
- * bestätigt ist nur die Scheidung; ob auch eine Trennung widerspricht, ist
- * offen (docs/OFFENE_PUNKTE.md).
- */
-const WIDERSPRECHEN_BESTEHEND: ReadonlySet<LebensereignisTyp> = new Set([
-  "Scheidung",
-]);
+/** Datenbestand für die Warnungen zu einer Eltern-Kind-Beziehung. */
+export interface ElternKindWarnbestand {
+  /** IDs der archivierten Personen; es genügen Eltern- und Kindperson. */
+  readonly archiviertePersonIds: ReadonlySet<PersonId>;
+}
+
+/** Datenbestand für die Warnungen zu einer Partnerschaft. */
+export interface PartnerschaftWarnbestand {
+  /**
+   * Lebensereignisse; berücksichtigt werden nur die dieser Partnerschaft, die
+   * übrigen dürfen mit übergeben werden.
+   */
+  readonly lebensereignisse: readonly Lebensereignis[];
+  /** IDs der archivierten Personen; es genügen die beiden Beteiligten. */
+  readonly archiviertePersonIds: ReadonlySet<PersonId>;
+}
+
+/** Schreibweisen, die im Namensvergleich als gleich gelten. */
+const UMSCHREIBUNGEN: Readonly<Record<string, string>> = {
+  ä: "ae",
+  ö: "oe",
+  ü: "ue",
+  ß: "ss",
+};
 
 /**
- * Normalisiert einen Namen für den Vergleich: Unicode-Normalform NFKC,
- * Kleinschreibung, Leerraum am Rand entfernt und innen zu einem Leerzeichen
- * zusammengefasst. Schreibvarianten wie „ü“/„ue“, „ß“/„ss“ oder Bindestriche
- * bleiben verschieden (offene Fachentscheidung, siehe docs/OFFENE_PUNKTE.md).
+ * Normalisiert einen Namen für den Vergleich: Unicode-Normalform NFKC und
+ * Kleinschreibung; „ä“, „ö“, „ü“ und „ß“ werden zu „ae“, „oe“, „ue“ und „ss“,
+ * übrige Akzente entfallen („é“ wird „e“), und ein Bindestrich zählt wie ein
+ * Leerzeichen. Leerraum am Rand wird entfernt und innen zu einem Leerzeichen
+ * zusammengefasst. Ähnlichkeit nach Klang (Meier/Meyer) wird nicht erkannt;
+ * gespeichert wird immer der eingegebene Name.
  */
 export function normalisiereName(name: string): string {
-  return name.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " ");
+  return name
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[äöüß]/g, (zeichen) => UMSCHREIBUNGEN[zeichen] ?? zeichen)
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replace(/\p{Pd}/gu, " ")
+    .trim()
+    .replace(/\s+/g, " ");
 }
 
 /**
  * Warnungen zu einer neuen oder geänderten Person: Lebend-Kennzeichen „ja“
- * trotz Sterbedatum und mögliche Doppelerfassung.
+ * trotz Angaben zum Tod und mögliche Doppelerfassung.
  */
 export function warnungenZurPerson(
   person: Person,
   bestand: PersonPruefbestand,
 ): Warnung[] {
   return [
-    ...lebendTrotzSterbedatum(person),
+    ...lebendTrotzTodesangaben(person),
     ...moeglicheDuplikate(person, bestand),
   ];
 }
 
 /**
+ * Warnungen zu einer neuen oder geänderten Eltern-Kind-Beziehung: Sie
+ * verweist auf eine archivierte Person. Das ist erlaubt, aber im Stammbaum
+ * erst nach dem Wiederherstellen sichtbar.
+ */
+export function warnungenZurElternKindBeziehung(
+  beziehung: ElternKindBeziehung,
+  bestand: ElternKindWarnbestand,
+): Warnung[] {
+  const archiviert = bestand.archiviertePersonIds;
+  const elternteil = archiviert.has(beziehung.elternteilId);
+  const kind = archiviert.has(beziehung.kindId);
+  if (!elternteil && !kind) {
+    return [];
+  }
+  const beschreibung =
+    elternteil && kind
+      ? "Eltern- und Kindperson sind archiviert."
+      : elternteil
+        ? "Die Elternperson ist archiviert."
+        : "Die Kindperson ist archiviert.";
+  const personIds = [beziehung.elternteilId, beziehung.kindId].filter((id) =>
+    archiviert.has(id),
+  );
+  return [archivWarnung(beschreibung, "diese Beziehung", personIds)];
+}
+
+/**
  * Warnungen zu einer Partnerschaft: Der manuell gesetzte Status widerspricht
- * den erfassten Ereignissen (z. B. „bestehend“ trotz Scheidung). Der Status
- * wird nicht aus Ereignissen abgeleitet. Berücksichtigt werden nur Ereignisse
- * dieser Partnerschaft; die übrigen dürfen mit übergeben werden.
+ * den erfassten Ereignissen (z. B. „bestehend“ trotz Scheidung), oder eine
+ * beteiligte Person ist archiviert. Der Status wird nicht aus Ereignissen
+ * abgeleitet.
  */
 export function warnungenZurPartnerschaft(
   partnerschaft: Partnerschaft,
-  lebensereignisse: readonly Lebensereignis[],
+  bestand: PartnerschaftWarnbestand,
 ): Warnung[] {
-  if (partnerschaft.status !== "bestehend") {
-    return [];
-  }
-  const widersprechende = lebensereignisse.filter(
-    (ereignis) =>
-      ereignis.partnerschaftId === partnerschaft.id &&
-      WIDERSPRECHEN_BESTEHEND.has(ereignis.typ),
-  );
-  if (widersprechende.length === 0) {
-    return [];
-  }
-  const einzahl = widersprechende.length === 1;
   return [
-    {
-      code: "partnerschaftsstatus-widerspricht-ereignis",
-      meldung:
-        `Der Status „bestehend“ widerspricht ${einzahl ? "dem erfassten Ereignis" : "den erfassten Ereignissen"} ` +
-        `${aufzaehlen(widersprechende.map(ereignisText))}. Bitte prüfen; der Status wird nicht automatisch geändert.`,
-      partnerschaftId: partnerschaft.id,
-      ereignisIds: widersprechende.map((ereignis) => ereignis.id),
-    },
+    ...statusWiderspruch(partnerschaft, bestand.lebensereignisse),
+    ...archivierteBeteiligte(partnerschaft, bestand.archiviertePersonIds),
   ];
 }
 
@@ -138,85 +182,155 @@ export function warnungenZurPartnerschaft(
 // Einzelne Prüfungen
 // ---------------------------------------------------------------------------
 
-function lebendTrotzSterbedatum(person: Person): Warnung[] {
-  if (person.lebend !== "ja" || person.sterbedatum.praezision === "unbekannt") {
+/**
+ * Lebend-Kennzeichen „ja“, obwohl ein Sterbedatum (jede Genauigkeit außer
+ * „unbekannt“), ein Sterbeort oder ein Begräbnisort erfasst ist.
+ */
+function lebendTrotzTodesangaben(person: Person): Warnung[] {
+  if (person.lebend !== "ja") {
+    return [];
+  }
+  const angaben: string[] = [];
+  if (person.sterbedatum.praezision !== "unbekannt") {
+    angaben.push(
+      `ein Sterbedatum (${formatiereTeildatum(person.sterbedatum)})`,
+    );
+  }
+  if (erfasst(person.sterbeort)) {
+    angaben.push(`ein Sterbeort (${person.sterbeort})`);
+  }
+  if (erfasst(person.begraebnisort)) {
+    angaben.push(`ein Begräbnisort (${person.begraebnisort})`);
+  }
+  if (angaben.length === 0) {
     return [];
   }
   return [
     {
-      code: "lebend-trotz-sterbedatum",
+      code: "lebend-trotz-todesangaben",
       meldung:
-        `Das Lebend-Kennzeichen steht auf „ja“, obwohl ein Sterbedatum (${formatiereTeildatum(person.sterbedatum)}) erfasst ist. ` +
+        `Das Lebend-Kennzeichen steht auf „ja“, obwohl ${aufzaehlen(angaben)} erfasst ${angaben.length === 1 ? "ist" : "sind"}. ` +
         "Bitte prüfen; das Kennzeichen wird nicht automatisch geändert.",
       personId: person.id,
     },
   ];
 }
 
+/** Abgleich zweier Geburtsangaben, der einen Duplikatverdacht trägt. */
+type Geburtsabgleich = "ueberlappend" | "beide-unbekannt";
+
+interface Duplikattreffer {
+  readonly andere: Person;
+  readonly gleicherNachname: boolean;
+  readonly geburt: Geburtsabgleich;
+}
+
 /**
- * Mögliche Doppelerfassung: gleicher normalisierter Vor- und Nachname und
- * überlappende Geburtsangabe. Gemeinsame Eltern verstärken den Verdacht,
- * lösen ihn aber nicht allein aus.
+ * Mögliche Doppelerfassung: gleicher Vorname, ein übereinstimmender Nach-
+ * oder Geburtsname und eine überlappende oder bei beiden unbekannte
+ * Geburtsangabe. Gemeinsame Eltern verstärken den Verdacht, lösen ihn aber
+ * nicht allein aus.
  */
 function moeglicheDuplikate(
   person: Person,
   bestand: PersonPruefbestand,
 ): Warnung[] {
-  const name = vergleichsname(person);
-  if (name === undefined) {
+  const namen = vergleichsnamen(person);
+  if (namen === undefined) {
     return [];
   }
-  const kandidaten = bestand.personen.filter(
-    (andere) =>
-      andere.id !== person.id &&
-      vergleichsname(andere) === name &&
-      geburtUeberlappt(person.geburtsdatum, andere.geburtsdatum),
-  );
-  if (kandidaten.length === 0) {
+  const treffer = bestand.personen.flatMap((andere): Duplikattreffer[] => {
+    if (andere.id === person.id) {
+      return [];
+    }
+    const andereNamen = vergleichsnamen(andere);
+    if (
+      andereNamen === undefined ||
+      andereNamen.vorname !== namen.vorname ||
+      !namen.familiennamen.some((name) =>
+        andereNamen.familiennamen.includes(name),
+      )
+    ) {
+      return [];
+    }
+    const geburt = geburtsabgleich(person.geburtsdatum, andere.geburtsdatum);
+    if (geburt === undefined) {
+      return [];
+    }
+    const gleicherNachname =
+      namen.nachname !== undefined && namen.nachname === andereNamen.nachname;
+    return [{ andere, gleicherNachname, geburt }];
+  });
+  if (treffer.length === 0) {
     return [];
   }
 
   const elternVon = elternNachKind(bestand.elternKindBeziehungen);
   const eigeneEltern = elternVon.get(person.id) ?? new Set<PersonId>();
-  return kandidaten.map((andere) => {
-    const gemeinsameElternIds = [...(elternVon.get(andere.id) ?? [])].filter(
-      (elternteilId) => eigeneEltern.has(elternteilId),
-    );
+  return treffer.map((befund) => {
+    const gemeinsameElternIds = [
+      ...(elternVon.get(befund.andere.id) ?? []),
+    ].filter((elternteilId) => eigeneEltern.has(elternteilId));
     return {
       code: "moegliches-duplikat",
-      meldung: duplikatMeldung(andere, gemeinsameElternIds.length),
-      personIds: [person.id, andere.id],
+      meldung: duplikatMeldung(befund, gemeinsameElternIds.length),
+      personIds: [person.id, befund.andere.id],
       gemeinsameElternIds,
     };
   });
 }
 
-/**
- * Vor- und Nachname normalisiert als ein Vergleichswert. Fehlt einer der
- * beiden Namen, gibt es keinen Vergleichswert: Nicht erfasste Namen gelten
- * nicht als gleich.
- */
-function vergleichsname(person: Person): string | undefined {
-  if (person.vorname === null || person.nachname === null) {
-    return undefined;
-  }
-  const vorname = normalisiereName(person.vorname);
-  const nachname = normalisiereName(person.nachname);
-  // Normalisierte Namen enthalten keinen Zeilenumbruch; er trennt eindeutig.
-  return vorname && nachname ? `${vorname}\n${nachname}` : undefined;
+interface Vergleichsnamen {
+  readonly vorname: string;
+  readonly nachname: string | undefined;
+  /** Normalisierter Nach- und Geburtsname, soweit erfasst. */
+  readonly familiennamen: readonly string[];
 }
 
 /**
- * Zwei Geburtsangaben überlappen, wenn sich ihre möglichen Zeiträume
- * überschneiden. Ein unbekanntes Datum ist keine Geburtsangabe und überlappt
- * daher nicht (offene Fachentscheidung, siehe docs/OFFENE_PUNKTE.md).
+ * Normalisierte Namen einer Person für den Duplikatvergleich. Ohne Vornamen
+ * oder ohne Nach- und Geburtsnamen gibt es keinen Vergleichswert: Nicht
+ * erfasste Namen gelten nicht als gleich.
  */
-function geburtUeberlappt(a: Teildatum, b: Teildatum): boolean {
-  if (a.praezision === "unbekannt" || b.praezision === "unbekannt") {
-    return false;
+function vergleichsnamen(person: Person): Vergleichsnamen | undefined {
+  const vorname = normalisiert(person.vorname);
+  const nachname = normalisiert(person.nachname);
+  const familiennamen = [nachname, normalisiert(person.geburtsname)].filter(
+    (name): name is string => name !== undefined,
+  );
+  if (vorname === undefined || familiennamen.length === 0) {
+    return undefined;
+  }
+  return { vorname, nachname, familiennamen };
+}
+
+/** Normalisierter Name; ein nicht erfasster oder leerer Name ergibt nichts. */
+function normalisiert(name: string | null): string | undefined {
+  if (name === null) {
+    return undefined;
+  }
+  const ergebnis = normalisiereName(name);
+  return ergebnis === "" ? undefined : ergebnis;
+}
+
+/**
+ * Zwei Geburtsangaben passen, wenn sich ihre möglichen Zeiträume
+ * überschneiden oder wenn bei beiden das Datum unbekannt ist. Ist es nur bei
+ * einer unbekannt, passen sie nicht.
+ */
+function geburtsabgleich(
+  a: Teildatum,
+  b: Teildatum,
+): Geburtsabgleich | undefined {
+  const aUnbekannt = a.praezision === "unbekannt";
+  const bUnbekannt = b.praezision === "unbekannt";
+  if (aUnbekannt || bUnbekannt) {
+    return aUnbekannt && bUnbekannt ? "beide-unbekannt" : undefined;
   }
   const vergleich = vergleicheTeildaten(a, b);
-  return vergleich === "gleich" || vergleich === "unbestimmt";
+  return vergleich === "gleich" || vergleich === "unbestimmt"
+    ? "ueberlappend"
+    : undefined;
 }
 
 function elternNachKind(
@@ -234,19 +348,131 @@ function elternNachKind(
   return elternVon;
 }
 
+/**
+ * Der Status „bestehend“ widerspricht einer Scheidung (bei jeder Art) und
+ * einer Trennung bei der Art „Partnerschaft“. Berücksichtigt werden nur
+ * Ereignisse dieser Partnerschaft.
+ */
+function statusWiderspruch(
+  partnerschaft: Partnerschaft,
+  lebensereignisse: readonly Lebensereignis[],
+): Warnung[] {
+  if (partnerschaft.status !== "bestehend") {
+    return [];
+  }
+  const widersprechende = lebensereignisse.filter(
+    (ereignis) =>
+      ereignis.partnerschaftId === partnerschaft.id &&
+      widersprichtBestehend(ereignis.typ, partnerschaft.art),
+  );
+  if (widersprechende.length === 0) {
+    return [];
+  }
+  const einzahl = widersprechende.length === 1;
+  return [
+    {
+      code: "partnerschaftsstatus-widerspricht-ereignis",
+      meldung:
+        `Der Status „bestehend“ widerspricht ${einzahl ? "dem erfassten Ereignis" : "den erfassten Ereignissen"} ` +
+        `${aufzaehlen(widersprechende.map(ereignisText))}. Bitte prüfen; der Status wird nicht automatisch geändert.`,
+      partnerschaftId: partnerschaft.id,
+      ereignisIds: widersprechende.map((ereignis) => ereignis.id),
+    },
+  ];
+}
+
+/**
+ * Ob ein Ereignis dem Status „bestehend“ widerspricht. Getrennt lebende
+ * Eheleute sind weiterhin verheiratet, und bei unbekannter Art wird keine Art
+ * unterstellt; eine Trennung widerspricht daher nur einer nicht ehelichen
+ * Partnerschaft.
+ */
+function widersprichtBestehend(
+  typ: LebensereignisTyp,
+  art: PartnerschaftArt,
+): boolean {
+  switch (typ) {
+    case "Scheidung":
+      return true;
+    case "Trennung":
+      return art === "Partnerschaft";
+    case "Heirat":
+      return false;
+  }
+}
+
+function archivierteBeteiligte(
+  partnerschaft: Partnerschaft,
+  archiviert: ReadonlySet<PersonId>,
+): Warnung[] {
+  const personIds = [...new Set(partnerschaft.personIds)].filter((id) =>
+    archiviert.has(id),
+  );
+  if (personIds.length === 0) {
+    return [];
+  }
+  const beschreibung =
+    personIds.length === 1
+      ? "Eine der beiden Personen ist archiviert."
+      : "Beide Personen sind archiviert.";
+  return [archivWarnung(beschreibung, "diese Partnerschaft", personIds)];
+}
+
 // ---------------------------------------------------------------------------
 // Meldungstexte
 // ---------------------------------------------------------------------------
 
-function duplikatMeldung(andere: Person, gemeinsameEltern: number): string {
-  const name = `${andere.vorname ?? ""} ${andere.nachname ?? ""}`.trim();
-  const geboren = formatiereTeildatum(andere.geburtsdatum);
-  let meldung = `Möglicherweise doppelt erfasst: „${name}“ (geboren ${geboren}) hat denselben Vor- und Nachnamen und ein überlappendes Geburtsdatum.`;
+function archivWarnung(
+  beschreibung: string,
+  gegenstand: string,
+  personIds: readonly PersonId[],
+): Warnung {
+  return {
+    code: "verweis-auf-archivierte-person",
+    meldung:
+      `${beschreibung} Sie und ${gegenstand} erscheinen erst nach dem Wiederherstellen im Stammbaum. ` +
+      "Bitte prüfen; es wird nichts automatisch wiederhergestellt.",
+    personIds,
+  };
+}
+
+function duplikatMeldung(
+  befund: Duplikattreffer,
+  gemeinsameEltern: number,
+): string {
+  const { andere } = befund;
+  const name = [andere.vorname, andere.nachname]
+    .filter((teil): teil is string => teil !== null)
+    .join(" ");
+  const angaben = [
+    andere.geburtsname !== null && andere.geburtsname !== andere.nachname
+      ? `Geburtsname ${andere.geburtsname}`
+      : undefined,
+    andere.geburtsdatum.praezision === "unbekannt"
+      ? undefined
+      : `geboren ${formatiereTeildatum(andere.geburtsdatum)}`,
+    andere.archiviert ? "archiviert" : undefined,
+  ].filter((angabe): angabe is string => angabe !== undefined);
+  const zusatz = angaben.length === 0 ? "" : ` (${angaben.join(", ")})`;
+
+  const namensgleichheit = befund.gleicherNachname
+    ? ["denselben Vor- und Nachnamen"]
+    : ["denselben Vornamen", "einen übereinstimmenden Nach- oder Geburtsnamen"];
+  const gemeinsamkeiten =
+    befund.geburt === "ueberlappend"
+      ? aufzaehlen([...namensgleichheit, "ein überlappendes Geburtsdatum"])
+      : `${aufzaehlen(namensgleichheit)}; bei beiden ist das Geburtsdatum unbekannt`;
+
+  let meldung = `Möglicherweise doppelt erfasst: „${name}“${zusatz} hat ${gemeinsamkeiten}.`;
   if (gemeinsameEltern === 1) {
     meldung +=
       " Beide haben eine gemeinsame Elternperson; das verstärkt den Verdacht.";
   } else if (gemeinsameEltern > 1) {
     meldung += ` Beide haben ${gemeinsameEltern} gemeinsame Elternpersonen; das verstärkt den Verdacht.`;
+  }
+  if (andere.archiviert) {
+    meldung +=
+      " Die vorhandene Person ist archiviert und lässt sich wiederherstellen.";
   }
   return `${meldung} Bitte prüfen; es wird nichts automatisch zusammengeführt.`;
 }
@@ -264,4 +490,9 @@ function aufzaehlen(texte: readonly string[]): string {
   const vorne = texte.slice(0, -1);
   const letzter = texte.at(-1) ?? "";
   return vorne.length === 0 ? letzter : `${vorne.join(", ")} und ${letzter}`;
+}
+
+/** Ein Text gilt als erfasst, wenn er sichtbaren Inhalt hat. */
+function erfasst(text: string | null): boolean {
+  return text !== null && text.trim() !== "";
 }

@@ -3,15 +3,17 @@
  * Beziehung im Zusammenhang mit dem übrigen Datenbestand prüfen und bei einem
  * Verstoß blockieren.
  *
- * Fachliche Grundlage: docs/DOMAIN_MODEL.md, Kapitel „Fachliche Konzepte“,
- * Abschnitte „Eltern-Kind-Beziehung“ und „Partnerschaft“.
+ * Fachliche Grundlage: docs/DOMAIN_MODEL.md, Abschnitt „Validierung und
+ * Warnungen“ (blockierende Regeln).
  *
  * - Keine leeren Elternbeziehungen: Eine Eltern-Kind-Beziehung verweist auf
  *   eine konkrete, erfasste Elternperson (kein Platzhalter); ebenso muss die
- *   Kindperson erfasst sein.
+ *   Kindperson erfasst sein. Archivierte Personen gelten als erfasst.
  * - Keine Person ist ihr eigener Elternteil (Selbstbezug).
  * - Eltern-Kind-Beziehungen bilden keine Zyklen, gleich welchen Typs. Mehrere
  *   Abstammungslinien zu denselben Vorfahren (Ahnenschwund) sind erlaubt.
+ * - Dieselbe Eltern- und Kindperson mit demselben Typ gibt es nur einmal;
+ *   verschiedene Typen zwischen denselben Personen sind erlaubt.
  * - Eine Partnerschaft umfasst genau zwei verschiedene, erfasste Personen.
  *
  * Die Funktionen sind rein: Sie erhalten den benötigten Ausschnitt des
@@ -29,6 +31,7 @@ export type ValidierungsfehlerCode =
   | "kindperson-nicht-erfasst"
   | "selbstbezug"
   | "zyklus"
+  | "elternbeziehung-bereits-erfasst"
   | "partnerschaft-person-nicht-erfasst"
   | "partnerschaft-gleiche-person";
 
@@ -46,23 +49,27 @@ export interface Validierungsfehler {
 /** Datenbestand, gegen den eine Eltern-Kind-Beziehung geprüft wird. */
 export interface ElternKindPruefbestand {
   /**
-   * IDs der erfassten Personen; es genügen die beiden Personen der Beziehung.
-   * Ob archivierte Personen dazugehören, entscheidet der Aufrufer (offene
-   * Fachentscheidung, siehe docs/OFFENE_PUNKTE.md).
+   * IDs der erfassten Personen einschließlich der archivierten; es genügen
+   * die beiden Personen der Beziehung. Verweise auf archivierte Personen sind
+   * erlaubt, die Warnung dazu liefert `warnungenZurElternKindBeziehung`.
    */
   readonly personIds: ReadonlySet<PersonId>;
   /**
-   * Die bestehenden Eltern-Kind-Beziehungen, mindestens alle, über die
-   * Nachkommen der Kindperson erreichbar sind. Eine Beziehung mit derselben ID
-   * wie die geprüfte gilt als deren bisheriger Stand und bleibt
-   * unberücksichtigt (Ändern einer Beziehung).
+   * Die bestehenden Eltern-Kind-Beziehungen: mindestens alle, über die
+   * Nachkommen der Kindperson erreichbar sind, sowie alle zwischen Eltern- und
+   * Kindperson. Eine Beziehung mit derselben ID wie die geprüfte gilt als
+   * deren bisheriger Stand und bleibt unberücksichtigt (Ändern einer
+   * Beziehung).
    */
   readonly elternKindBeziehungen: readonly ElternKindBeziehung[];
 }
 
 /** Datenbestand, gegen den eine Partnerschaft geprüft wird. */
 export interface PartnerschaftPruefbestand {
-  /** IDs der erfassten Personen; es genügen die beiden Beteiligten. */
+  /**
+   * IDs der erfassten Personen einschließlich der archivierten; es genügen
+   * die beiden Beteiligten.
+   */
   readonly personIds: ReadonlySet<PersonId>;
 }
 
@@ -73,6 +80,8 @@ const MELDUNGEN: Readonly<Record<ValidierungsfehlerCode, string>> = {
   selbstbezug: "Eine Person kann nicht ihr eigener Elternteil sein.",
   zyklus:
     "Diese Beziehung würde einen Kreis in der Abstammung erzeugen: Die Elternperson ist bereits ein Nachkomme der Kindperson.",
+  "elternbeziehung-bereits-erfasst":
+    "Diese Elternbeziehung ist bereits erfasst: Die Elternperson ist schon mit demselben Typ als Elternteil der Kindperson eingetragen.",
   "partnerschaft-person-nicht-erfasst":
     "Eine an der Partnerschaft beteiligte Person ist nicht erfasst.",
   "partnerschaft-gleiche-person":
@@ -88,14 +97,15 @@ function fehler(
 
 /**
  * Prüft eine neue oder geänderte Eltern-Kind-Beziehung: Eltern- und
- * Kindperson müssen erfasst und verschieden sein, und die Beziehung darf
- * keinen Kreis in der Abstammung schließen.
+ * Kindperson müssen erfasst und verschieden sein, dieselbe Beziehung mit
+ * demselben Typ darf nicht schon bestehen, und die Beziehung darf keinen
+ * Kreis in der Abstammung schließen.
  */
 export function pruefeElternKindBeziehung(
   beziehung: ElternKindBeziehung,
   bestand: ElternKindPruefbestand,
 ): Validierungsfehler[] {
-  const { elternteilId, kindId } = beziehung;
+  const { elternteilId, kindId, typ } = beziehung;
   const ergebnis: Validierungsfehler[] = [];
 
   if (!bestand.personIds.has(elternteilId)) {
@@ -112,6 +122,17 @@ export function pruefeElternKindBeziehung(
   const uebrige = bestand.elternKindBeziehungen.filter(
     (bestehende) => bestehende.id !== beziehung.id,
   );
+  const bereitsErfasst = uebrige.some(
+    (bestehende) =>
+      bestehende.elternteilId === elternteilId &&
+      bestehende.kindId === kindId &&
+      bestehende.typ === typ,
+  );
+  if (bereitsErfasst) {
+    ergebnis.push(
+      fehler("elternbeziehung-bereits-erfasst", [elternteilId, kindId]),
+    );
+  }
   const linie = abstammungslinie(kindId, elternteilId, uebrige);
   if (linie) {
     ergebnis.push(fehler("zyklus", linie));

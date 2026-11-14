@@ -99,6 +99,64 @@ describe("pruefeElternKindBeziehung", () => {
     ).toEqual([]);
   });
 
+  describe("doppelte Elternbeziehung", () => {
+    const MELDUNG_DOPPELT =
+      "Diese Elternbeziehung ist bereits erfasst: Die Elternperson ist schon mit demselben Typ als Elternteil der Kindperson eingetragen.";
+
+    it("lehnt dieselbe Beziehung mit demselben Typ ein zweites Mal ab", () => {
+      expect(
+        pruefeElternKindBeziehung(beziehung(201, VATER, KIND), BESTAND),
+      ).toEqual([
+        {
+          code: "elternbeziehung-bereits-erfasst",
+          meldung: MELDUNG_DOPPELT,
+          personIds: [VATER, KIND],
+        },
+      ]);
+    });
+
+    it.each(ELTERN_KIND_TYPEN)(
+      "erkennt die Doppelung auch beim Typ „%s“",
+      (typ) => {
+        const bestand = {
+          personIds: ERFASST,
+          elternKindBeziehungen: [beziehung(101, VATER, KIND, typ)],
+        };
+
+        const codes = pruefeElternKindBeziehung(
+          beziehung(201, VATER, KIND, typ),
+          bestand,
+        ).map((verstoss) => verstoss.code);
+
+        expect(codes).toEqual(["elternbeziehung-bereits-erfasst"]);
+      },
+    );
+
+    it("lässt das erneute Speichern derselben Beziehung (gleiche ID) zu", () => {
+      expect(
+        pruefeElternKindBeziehung(beziehung(102, VATER, KIND), BESTAND),
+      ).toEqual([]);
+    });
+
+    it("lehnt das Ändern auf einen Typ ab, den es zwischen denselben Personen schon gibt", () => {
+      // Beziehung 201 (adoptiert) soll „biologisch“ werden; das ist 102 schon.
+      const bestand = {
+        personIds: ERFASST,
+        elternKindBeziehungen: [
+          ...LINIE,
+          beziehung(201, VATER, KIND, "adoptiert"),
+        ],
+      };
+
+      const codes = pruefeElternKindBeziehung(
+        beziehung(201, VATER, KIND, "biologisch"),
+        bestand,
+      ).map((verstoss) => verstoss.code);
+
+      expect(codes).toEqual(["elternbeziehung-bereits-erfasst"]);
+    });
+  });
+
   describe("Selbstbezug", () => {
     it("lehnt eine Person als eigenen Elternteil ab", () => {
       expect(

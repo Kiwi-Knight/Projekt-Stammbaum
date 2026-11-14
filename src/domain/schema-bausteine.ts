@@ -12,8 +12,7 @@ import { z } from "zod";
  * Stabile IDs sind UUIDs in kanonischer Schreibweise (Kleinbuchstaben, mit
  * Bindestrichen), wie `crypto.randomUUID()` sie erzeugt. Andere Schreibweisen
  * werden abgelehnt statt umgeschrieben, damit eine ID über Speicherung, Export
- * und Import hinweg zeichengleich bleibt. Das Format ist eine vorläufige
- * Annahme (siehe docs/OFFENE_PUNKTE.md).
+ * und Import hinweg zeichengleich bleibt (docs/DOMAIN_MODEL.md, „Person“).
  */
 const UUID_MUSTER =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -73,6 +72,24 @@ export function textSchema(bezeichnung: string) {
     .trim()
     .nullable()
     .transform((text) => (text === "" ? null : text));
+}
+
+/**
+ * Schema für eine Notiz. Anders als bei `textSchema` bleibt der Text Zeichen
+ * für Zeichen erhalten, auch Leerraum und Zeilenumbrüche am Rand. Nur eine
+ * Notiz ohne sichtbaren Inhalt (leer oder nur Leerraum) gilt als nicht erfasst
+ * und wird als `null` gespeichert.
+ */
+export function notizSchema(bezeichnung: string) {
+  return z
+    .string({
+      error: feldFehler(
+        bezeichnung,
+        `Die Angabe „${bezeichnung}“ muss ein Text sein.`,
+      ),
+    })
+    .nullable()
+    .transform((text) => (text === null || text.trim() === "" ? null : text));
 }
 
 /**

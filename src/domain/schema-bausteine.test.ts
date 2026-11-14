@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   auswahlSchema,
   idSchema,
+  notizSchema,
   objektFehler,
   textSchema,
   wahrheitswertSchema,
@@ -78,6 +79,29 @@ describe("textSchema", () => {
     [42, "Die Angabe „Beruf“ muss ein Text sein."],
     [["Schneiderin"], "Die Angabe „Beruf“ muss ein Text sein."],
     [undefined, "Die Angabe „Beruf“ fehlt."],
+  ])("lehnt %o mit verständlicher Meldung ab", (eingabe, meldung) => {
+    erwarteAblehnung(schema, eingabe, meldung);
+  });
+});
+
+describe("notizSchema", () => {
+  const schema = notizSchema("Notizen");
+
+  it.each<[unknown, string | null]>([
+    ["Erste Zeile", "Erste Zeile"],
+    ["  eingerückt\nZweite Zeile\n", "  eingerückt\nZweite Zeile\n"],
+    ["\tTabulator am Anfang ", "\tTabulator am Anfang "],
+    ["", null],
+    ["   ", null],
+    [" \n\t\n ", null],
+    [null, null],
+  ])("speichert %o als %o", (eingabe, erwartet) => {
+    expect(schema.parse(eingabe)).toBe(erwartet);
+  });
+
+  it.each<[unknown, string]>([
+    [42, "Die Angabe „Notizen“ muss ein Text sein."],
+    [undefined, "Die Angabe „Notizen“ fehlt."],
   ])("lehnt %o mit verständlicher Meldung ab", (eingabe, meldung) => {
     erwarteAblehnung(schema, eingabe, meldung);
   });

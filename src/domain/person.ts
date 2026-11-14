@@ -14,9 +14,10 @@
  * - Archivieren blendet eine Person aus; Verweise auf sie bleiben erhalten.
  * - Nicht erfasste Texte sind `null`, nicht erfasste Daten das Teildatum
  *   „unbekannt“. Jede Person hat damit stets alle Felder, und es wird keine
- *   Angabe erfunden.
- * - Welche Angaben Pflicht sind, ist eine offene Fachentscheidung (siehe
- *   docs/OFFENE_PUNKTE.md); bis dahin ist außer der ID keine Angabe Pflicht.
+ *   Angabe erfunden. Texte werden ohne Leerraum am Rand gespeichert, Notizen
+ *   dagegen Zeichen für Zeichen.
+ * - Außer der ID ist keine Angabe Pflicht; eine Person kann auch ohne Namen
+ *   erfasst werden.
  */
 
 import { z } from "zod";
@@ -24,6 +25,7 @@ import { z } from "zod";
 import {
   auswahlSchema,
   idSchema,
+  notizSchema,
   objektFehler,
   textSchema,
   wahrheitswertSchema,
@@ -81,7 +83,7 @@ const personDatenFelder = {
   sterbeort: textSchema("Sterbeort"),
   begraebnisort: textSchema("Begräbnisort"),
   beruf: textSchema("Beruf"),
-  notizen: textSchema("Notizen"),
+  notizen: notizSchema("Notizen"),
   lebend: auswahlSchema(LEBEND_STATUS, "Lebend-Kennzeichen"),
 };
 

@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  erstellePartnerschaft,
+  neuePartnerschaftSchema,
+  PARTNERSCHAFT_ART_STANDARD,
   PARTNERSCHAFT_ARTEN,
   PARTNERSCHAFT_STATUS,
+  PARTNERSCHAFT_STATUS_STANDARD,
   type Partnerschaft,
   type PartnerschaftArt,
   partnerschaftIdSchema,
@@ -148,4 +152,96 @@ describe("partnerschaftSchema", () => {
 
     expect(alsPersonId).toBe(PARTNERSCHAFT_ID);
   });
+});
+
+describe("neue Partnerschaft", () => {
+  const NEUE_ID = partnerschaftIdSchema().parse(
+    "00000000-0000-4000-8000-000000000202",
+  );
+
+  it("belegt Art und Status mit „unbekannt“ vor", () => {
+    const daten = neuePartnerschaftSchema.parse({
+      personIds: [PERSON_A, PERSON_C],
+    });
+
+    expect(PARTNERSCHAFT_ART_STANDARD).toBe("unbekannt");
+    expect(PARTNERSCHAFT_STATUS_STANDARD).toBe("unbekannt");
+    expect(erstellePartnerschaft(NEUE_ID, daten)).toStrictEqual({
+      id: NEUE_ID,
+      personIds: [PERSON_A, PERSON_C],
+      art: "unbekannt",
+      status: "unbekannt",
+    });
+  });
+
+  it.each(KOMBINATIONEN)(
+    "übernimmt die angegebene Art „%s“ und den Status „%s“",
+    (art, status) => {
+      const daten = neuePartnerschaftSchema.parse({
+        personIds: [PERSON_A, PERSON_B],
+        art,
+        status,
+      });
+
+      expect(erstellePartnerschaft(NEUE_ID, daten)).toMatchObject({
+        art,
+        status,
+      });
+    },
+  );
+
+  it("erzeugt eine gültige Partnerschaft und erhält die Reihenfolge der Personen", () => {
+    const personIds = [PERSON_B, PERSON_A] as const;
+
+    const partnerschaft = erstellePartnerschaft(NEUE_ID, { personIds });
+
+    expect(partnerschaftSchema.parse(partnerschaft)).toStrictEqual(
+      partnerschaft,
+    );
+    expect(partnerschaft.personIds).toEqual([PERSON_B, PERSON_A]);
+    expect(partnerschaft.personIds).not.toBe(personIds);
+  });
+
+  it.each<[string, unknown, (string | number)[], string]>([
+    [
+      "fehlende Personen",
+      { art: "Ehe" },
+      ["personIds"],
+      "Die Angabe „Personen“ fehlt.",
+    ],
+    [
+      "nur eine Person",
+      { personIds: [PERSON_A] },
+      ["personIds"],
+      MELDUNG_PERSONEN,
+    ],
+    [
+      "eine nicht vorgesehene Art",
+      { personIds: [PERSON_A, PERSON_B], art: "Verlobung" },
+      ["art"],
+      MELDUNG_ART,
+    ],
+    [
+      "einen nicht vorgesehenen Status",
+      { personIds: [PERSON_A, PERSON_B], status: "getrennt" },
+      ["status"],
+      MELDUNG_STATUS,
+    ],
+    [
+      "eine von außen vorgegebene ID",
+      { personIds: [PERSON_A, PERSON_B], id: PARTNERSCHAFT_ID },
+      [],
+      "Für eine neue Partnerschaft nicht vorgesehene Angabe(n): id.",
+    ],
+  ])(
+    "lehnt %s mit verständlicher Meldung ab",
+    (_fall, eingabe, pfad, meldung) => {
+      const ergebnis = neuePartnerschaftSchema.safeParse(eingabe);
+
+      expect(ergebnis.success).toBe(false);
+      expect(ergebnis.error?.issues).toEqual([
+        expect.objectContaining({ path: pfad, message: meldung }),
+      ]);
+    },
+  );
 });

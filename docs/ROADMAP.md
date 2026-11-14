@@ -106,6 +106,8 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Doku-Kapitel:** DOMAIN_MODEL (Datumsangaben und historische Unsicherheit).
 - **Ergebnis:** `src/domain/teildatum.ts` mit Tests; offene Punkte in
   `docs/OFFENE_PUNKTE.md`.
+- **Nachtrag (14.11.2026):** Nach der Konsolidierung der offenen Punkte liefert
+  `ordneNachTeildatum` die Anzeigereihenfolge (undatierte Einträge am Ende).
 
 ### P2 — Domain-Typen & Schemas
 - **Inhalt:** Typen für Person (erweiterter Kern: Vorname, Nachname,
@@ -123,6 +125,10 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   `src/domain/partnerschaft.ts`, `src/domain/lebensereignis.ts` und
   `src/domain/schema-bausteine.ts` mit Tests; offene Punkte in
   `docs/OFFENE_PUNKTE.md`.
+- **Nachtrag (14.11.2026):** Notizen werden Zeichen für Zeichen gespeichert;
+  neue Eltern-Kind-Beziehungen und Partnerschaften erhalten über
+  `erstelleElternKindBeziehung` bzw. `erstellePartnerschaft` die Vorbelegung
+  `unbekannt`.
 
 ### P3 — Domain-Validierung
 - **Inhalt:** Regeln als reine Funktionen mit klaren Fehlerobjekten:
@@ -134,10 +140,17 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Ereignissen, Lebend-Status `ja` trotz Sterbedatum.
 - **Verify:** Unit-Tests je Regel inkl. Zyklus-Erkennung und je Warnung.
 - **Abhängigkeit:** P2.
-- **Doku-Kapitel:** DOMAIN_MODEL (Eltern-Kind-Beziehung, Partnerschaft).
+- **Doku-Kapitel:** DOMAIN_MODEL (Eltern-Kind-Beziehung, Partnerschaft,
+  Validierung und Warnungen).
 - **Ergebnis:** `src/domain/validierung.ts` (blockierende Regeln) und
   `src/domain/warnungen.ts` (Warnungen) mit Tests; offene Punkte in
   `docs/OFFENE_PUNKTE.md`.
+- **Nachtrag (14.11.2026):** Eine doppelte Elternbeziehung gleichen Typs wird
+  abgelehnt. Die Warnungen folgen den konsolidierten Regeln: Trennung bei der
+  Art `Partnerschaft`, Duplikate auch über den Geburtsnamen, bei beidseitig
+  unbekanntem Geburtsdatum, über Schreibvarianten hinweg und mit
+  gekennzeichneten archivierten Personen, Lebend-Status auch bei Sterbe- oder
+  Begräbnisort. Neu ist die Warnung bei Verweisen auf archivierte Personen.
 
 ### P4 — DB-Schema & Migrationen
 - **Inhalt:** Drizzle-Tabellen `person`, `eltern_kind`, `partnerschaft`,

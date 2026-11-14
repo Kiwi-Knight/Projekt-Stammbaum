@@ -10,13 +10,16 @@ import {
   type LebensereignisTyp,
 } from "./lebensereignis";
 import {
+  PARTNERSCHAFT_ARTEN,
   type Partnerschaft,
+  type PartnerschaftArt,
   partnerschaftIdSchema,
   type PartnerschaftStatus,
 } from "./partnerschaft";
 import {
   erstellePerson,
   type LebendStatus,
+  type NeuePersonDaten,
   type Person,
   type PersonId,
   personIdSchema,
@@ -25,6 +28,7 @@ import type { Teildatum } from "./teildatum";
 import {
   normalisiereName,
   type PersonPruefbestand,
+  warnungenZurElternKindBeziehung,
   warnungenZurPartnerschaft,
   warnungenZurPerson,
 } from "./warnungen";
@@ -48,6 +52,7 @@ function elternteil(
 }
 
 const JUNI_1950: Teildatum = { praezision: "monat", jahr: 1950, monat: 6 };
+const JAHR_1901: Teildatum = { praezision: "jahr", jahr: 1901 };
 
 const ERIKA = erstellePerson(personId(1), {
   vorname: "Erika",
@@ -67,19 +72,25 @@ function neueErika(abweichend: Partial<Person> = {}): Person {
   return { ...ERIKA, id: personId(10), ...abweichend };
 }
 
+/** Bestand aus den angegebenen Personen, ohne Beziehungen. */
+function nurPersonen(...personen: Person[]): PersonPruefbestand {
+  return { personen, elternKindBeziehungen: [] };
+}
+
 const BESTAND: PersonPruefbestand = Object.freeze({
   personen: Object.freeze([ERIKA, MAX]),
   elternKindBeziehungen: Object.freeze([]),
 });
-const LEERER_BESTAND: PersonPruefbestand = {
-  personen: [],
-  elternKindBeziehungen: [],
-};
+const LEERER_BESTAND = nurPersonen();
 
-const MELDUNG_DUPLIKAT_ERIKA =
-  "Möglicherweise doppelt erfasst: „Erika Musterfrau“ (geboren Juni 1950) hat denselben Vor- und Nachnamen und ein überlappendes Geburtsdatum. Bitte prüfen; es wird nichts automatisch zusammengeführt.";
+const BITTE_PRUEFEN_DUPLIKAT =
+  "Bitte prüfen; es wird nichts automatisch zusammengeführt.";
+const MELDUNG_DUPLIKAT_ERIKA = `Möglicherweise doppelt erfasst: „Erika Musterfrau“ (geboren Juni 1950) hat denselben Vor- und Nachnamen und ein überlappendes Geburtsdatum. ${BITTE_PRUEFEN_DUPLIKAT}`;
 
-describe("warnungenZurPerson – Lebend-Kennzeichen „ja“ trotz Sterbedatum", () => {
+describe("warnungenZurPerson – Lebend-Kennzeichen „ja“ trotz Angaben zum Tod", () => {
+  const BITTE_PRUEFEN =
+    "Bitte prüfen; das Kennzeichen wird nicht automatisch geändert.";
+
   it.each<[string, Teildatum]>([
     ["1990", { praezision: "jahr", jahr: 1990 }],
     ["März 1990", { praezision: "monat", jahr: 1990, monat: 3 }],
@@ -89,14 +100,53 @@ describe("warnungenZurPerson – Lebend-Kennzeichen „ja“ trotz Sterbedatum",
 
     expect(warnungenZurPerson(person, LEERER_BESTAND)).toEqual([
       {
-        code: "lebend-trotz-sterbedatum",
-        meldung: `Das Lebend-Kennzeichen steht auf „ja“, obwohl ein Sterbedatum (${anzeige}) erfasst ist. Bitte prüfen; das Kennzeichen wird nicht automatisch geändert.`,
+        code: "lebend-trotz-todesangaben",
+        meldung: `Das Lebend-Kennzeichen steht auf „ja“, obwohl ein Sterbedatum (${anzeige}) erfasst ist. ${BITTE_PRUEFEN}`,
         personId: ERIKA.id,
       },
     ]);
   });
 
-  it("warnt nicht, solange das Sterbedatum unbekannt ist", () => {
+  it.each<[string, Partial<Person>, string]>([
+    [
+      "einem Sterbeort",
+      { sterbeort: "Beispieldorf" },
+      "ein Sterbeort (Beispieldorf)",
+    ],
+    [
+      "einem Begräbnisort",
+      { begraebnisort: "Musterstadt" },
+      "ein Begräbnisort (Musterstadt)",
+    ],
+  ])("warnt bei %s auch ohne Sterbedatum", (_fall, abweichend, angabe) => {
+    const person: Person = { ...ERIKA, lebend: "ja", ...abweichend };
+
+    expect(warnungenZurPerson(person, LEERER_BESTAND)).toEqual([
+      {
+        code: "lebend-trotz-todesangaben",
+        meldung: `Das Lebend-Kennzeichen steht auf „ja“, obwohl ${angabe} erfasst ist. ${BITTE_PRUEFEN}`,
+        personId: ERIKA.id,
+      },
+    ]);
+  });
+
+  it("nennt alle erfassten Angaben zum Tod in einer Warnung", () => {
+    const person: Person = {
+      ...ERIKA,
+      lebend: "ja",
+      sterbedatum: { praezision: "jahr", jahr: 1990 },
+      sterbeort: "Beispieldorf",
+      begraebnisort: "Musterstadt",
+    };
+
+    expect(warnungenZurPerson(person, LEERER_BESTAND)).toEqual([
+      expect.objectContaining({
+        meldung: `Das Lebend-Kennzeichen steht auf „ja“, obwohl ein Sterbedatum (1990), ein Sterbeort (Beispieldorf) und ein Begräbnisort (Musterstadt) erfasst sind. ${BITTE_PRUEFEN}`,
+      }),
+    ]);
+  });
+
+  it("warnt nicht ohne Angaben zum Tod", () => {
     const person = { ...ERIKA, lebend: "ja" as const };
 
     expect(warnungenZurPerson(person, LEERER_BESTAND)).toEqual([]);
@@ -109,6 +159,8 @@ describe("warnungenZurPerson – Lebend-Kennzeichen „ja“ trotz Sterbedatum",
         ...ERIKA,
         lebend,
         sterbedatum: { praezision: "jahr", jahr: 1990 },
+        sterbeort: "Beispieldorf",
+        begraebnisort: "Musterstadt",
       };
 
       expect(warnungenZurPerson(person, LEERER_BESTAND)).toEqual([]);
@@ -158,35 +210,39 @@ describe("warnungenZurPerson – mögliche Doppelerfassung", () => {
       { geburtsdatum: { praezision: "monat", jahr: 1950, monat: 7 } },
     ],
     [
-      "einem unbekannten Geburtsdatum",
+      "einem unbekannten Geburtsdatum nur bei der neuen Person",
       { geburtsdatum: { praezision: "unbekannt" } },
     ],
     ["einem anderen Vornamen", { vorname: "Erik" }],
     ["einem anderen Nachnamen", { nachname: "Mustermann" }],
     ["fehlendem Vornamen", { vorname: null }],
-    ["fehlendem Nachnamen", { nachname: null }],
+    ["fehlendem Nach- und Geburtsnamen", { nachname: null }],
   ])("warnt nicht bei %s", (_fall, abweichend) => {
     expect(warnungenZurPerson(neueErika(abweichend), BESTAND)).toEqual([]);
   });
 
-  it("warnt nicht, wenn die bereits erfasste Person kein Geburtsdatum hat", () => {
-    const bestand = {
-      personen: [
-        { ...ERIKA, geburtsdatum: { praezision: "unbekannt" as const } },
-      ],
-      elternKindBeziehungen: [],
-    };
+  it("warnt nicht, wenn nur die bereits erfasste Person kein Geburtsdatum hat", () => {
+    const bestand = nurPersonen({
+      ...ERIKA,
+      geburtsdatum: { praezision: "unbekannt" },
+    });
 
     expect(warnungenZurPerson(neueErika(), bestand)).toEqual([]);
   });
 
-  it("vergleicht nur den Nachnamen, nicht den Geburtsnamen", () => {
-    const verheiratet = neueErika({
-      nachname: "Beispiel",
-      geburtsname: "Musterfrau",
-    });
+  it("warnt, wenn bei beiden das Geburtsdatum unbekannt ist", () => {
+    const unbekannt: Teildatum = { praezision: "unbekannt" };
+    const bestand = nurPersonen({ ...ERIKA, geburtsdatum: unbekannt });
+    const neu = neueErika({ geburtsdatum: unbekannt });
 
-    expect(warnungenZurPerson(verheiratet, BESTAND)).toEqual([]);
+    expect(warnungenZurPerson(neu, bestand)).toEqual([
+      {
+        code: "moegliches-duplikat",
+        meldung: `Möglicherweise doppelt erfasst: „Erika Musterfrau“ hat denselben Vor- und Nachnamen; bei beiden ist das Geburtsdatum unbekannt. ${BITTE_PRUEFEN_DUPLIKAT}`,
+        personIds: [neu.id, ERIKA.id],
+        gemeinsameElternIds: [],
+      },
+    ]);
   });
 
   it.each<[string, Partial<Person>]>([
@@ -200,13 +256,81 @@ describe("warnungenZurPerson – mögliche Doppelerfassung", () => {
     ]);
   });
 
-  describe("Umlaute", () => {
+  describe("Geburtsname", () => {
+    const MARIA = erstellePerson(personId(30), {
+      vorname: "Maria",
+      nachname: "Schmidt",
+      geburtsname: "Müller",
+      geburtsdatum: JAHR_1901,
+    });
+    const bestand = nurPersonen(MARIA);
+
+    function neueMaria(daten: NeuePersonDaten): Person {
+      return erstellePerson(personId(31), {
+        vorname: "Maria",
+        geburtsdatum: JAHR_1901,
+        ...daten,
+      });
+    }
+
+    it("erkennt eine Person, die einmal unter dem Geburtsnamen erfasst ist", () => {
+      const neu = neueMaria({ nachname: "Müller" });
+
+      expect(warnungenZurPerson(neu, bestand)).toEqual([
+        {
+          code: "moegliches-duplikat",
+          meldung: `Möglicherweise doppelt erfasst: „Maria Schmidt“ (Geburtsname Müller, geboren 1901) hat denselben Vornamen, einen übereinstimmenden Nach- oder Geburtsnamen und ein überlappendes Geburtsdatum. ${BITTE_PRUEFEN_DUPLIKAT}`,
+          personIds: [neu.id, MARIA.id],
+          gemeinsameElternIds: [],
+        },
+      ]);
+    });
+
+    it("erkennt den Geburtsnamen der neuen Person als Nachnamen der vorhandenen", () => {
+      const verheiratet = neueErika({
+        nachname: "Beispiel",
+        geburtsname: "Musterfrau",
+      });
+
+      expect(warnungenZurPerson(verheiratet, BESTAND)).toEqual([
+        expect.objectContaining({
+          meldung: `Möglicherweise doppelt erfasst: „Erika Musterfrau“ (geboren Juni 1950) hat denselben Vornamen, einen übereinstimmenden Nach- oder Geburtsnamen und ein überlappendes Geburtsdatum. ${BITTE_PRUEFEN_DUPLIKAT}`,
+          personIds: [verheiratet.id, ERIKA.id],
+        }),
+      ]);
+    });
+
+    it.each<[string, NeuePersonDaten]>([
+      [
+        "gleichem Geburtsnamen bei verschiedenen Nachnamen",
+        { nachname: "Weber", geburtsname: "Müller" },
+      ],
+      [
+        "einem Geburtsnamen ohne Nachnamen",
+        { nachname: null, geburtsname: "Müller" },
+      ],
+    ])("warnt bei %s", (_fall, daten) => {
+      expect(
+        warnungenZurPerson(neueMaria(daten), bestand).map(
+          (warnung) => warnung.code,
+        ),
+      ).toEqual(["moegliches-duplikat"]);
+    });
+
+    it("warnt nicht, wenn nur der Vorname übereinstimmt", () => {
+      expect(
+        warnungenZurPerson(neueMaria({ nachname: "Weber" }), bestand),
+      ).toEqual([]);
+    });
+  });
+
+  describe("Schreibvarianten", () => {
     const JUERGEN = erstellePerson(personId(20), {
       vorname: "Jürgen",
       nachname: "Müller",
       geburtsdatum: JUNI_1950,
     });
-    const bestand = { personen: [JUERGEN], elternKindBeziehungen: [] };
+    const bestand = nurPersonen(JUERGEN);
 
     it("erkennt zusammengesetzte und zerlegte Unicode-Schreibweise als gleich", () => {
       const zerlegt = erstellePerson(personId(21), {
@@ -220,15 +344,65 @@ describe("warnungenZurPerson – mögliche Doppelerfassung", () => {
       ]);
     });
 
-    it("hält ausgeschriebene Umlaute für einen anderen Namen (offene Fachentscheidung)", () => {
+    it("erkennt ausgeschriebene Umlaute als gleich", () => {
       const ausgeschrieben = erstellePerson(personId(22), {
         vorname: "Juergen",
         nachname: "Mueller",
         geburtsdatum: JUNI_1950,
       });
 
-      expect(warnungenZurPerson(ausgeschrieben, bestand)).toEqual([]);
+      expect(warnungenZurPerson(ausgeschrieben, bestand)).toEqual([
+        expect.objectContaining({
+          personIds: [ausgeschrieben.id, JUERGEN.id],
+        }),
+      ]);
     });
+
+    it("erkennt ß und ss, Akzente und Bindestriche als gleich", () => {
+      const vorhanden = erstellePerson(personId(23), {
+        vorname: "René-Pierre",
+        nachname: "Strauß",
+        geburtsdatum: JUNI_1950,
+      });
+      const neu = erstellePerson(personId(24), {
+        vorname: "Rene Pierre",
+        nachname: "Strauss",
+        geburtsdatum: JUNI_1950,
+      });
+
+      expect(warnungenZurPerson(neu, nurPersonen(vorhanden))).toEqual([
+        expect.objectContaining({ personIds: [neu.id, vorhanden.id] }),
+      ]);
+    });
+
+    it("hält klangähnliche Namen weiterhin für verschieden", () => {
+      const meier = erstellePerson(personId(25), {
+        vorname: "Jürgen",
+        nachname: "Meier",
+        geburtsdatum: JUNI_1950,
+      });
+      const meyer = erstellePerson(personId(26), {
+        vorname: "Jürgen",
+        nachname: "Meyer",
+        geburtsdatum: JUNI_1950,
+      });
+
+      expect(warnungenZurPerson(meyer, nurPersonen(meier))).toEqual([]);
+    });
+  });
+
+  it("bezieht archivierte Personen ein und kennzeichnet sie", () => {
+    const neu = neueErika();
+    const bestand = nurPersonen({ ...ERIKA, archiviert: true });
+
+    expect(warnungenZurPerson(neu, bestand)).toEqual([
+      {
+        code: "moegliches-duplikat",
+        meldung: `Möglicherweise doppelt erfasst: „Erika Musterfrau“ (geboren Juni 1950, archiviert) hat denselben Vor- und Nachnamen und ein überlappendes Geburtsdatum. Die vorhandene Person ist archiviert und lässt sich wiederherstellen. ${BITTE_PRUEFEN_DUPLIKAT}`,
+        personIds: [neu.id, ERIKA.id],
+        gemeinsameElternIds: [],
+      },
+    ]);
   });
 
   it("überspringt die geprüfte Person selbst (Bearbeiten)", () => {
@@ -237,10 +411,7 @@ describe("warnungenZurPerson – mögliche Doppelerfassung", () => {
 
   it("meldet jede mögliche Doppelerfassung einzeln in der Reihenfolge des Bestands", () => {
     const zweiteErika = neueErika({ id: personId(11) });
-    const bestand = {
-      personen: [ERIKA, MAX, zweiteErika],
-      elternKindBeziehungen: [],
-    };
+    const bestand = nurPersonen(ERIKA, MAX, zweiteErika);
 
     const warnungen = warnungenZurPerson(neueErika(), bestand);
 
@@ -264,8 +435,7 @@ describe("warnungenZurPerson – mögliche Doppelerfassung", () => {
     expect(warnungenZurPerson(neu, bestand)).toEqual([
       {
         code: "moegliches-duplikat",
-        meldung:
-          "Möglicherweise doppelt erfasst: „Erika Musterfrau“ (geboren Juni 1950) hat denselben Vor- und Nachnamen und ein überlappendes Geburtsdatum. Beide haben eine gemeinsame Elternperson; das verstärkt den Verdacht. Bitte prüfen; es wird nichts automatisch zusammengeführt.",
+        meldung: `Möglicherweise doppelt erfasst: „Erika Musterfrau“ (geboren Juni 1950) hat denselben Vor- und Nachnamen und ein überlappendes Geburtsdatum. Beide haben eine gemeinsame Elternperson; das verstärkt den Verdacht. ${BITTE_PRUEFEN_DUPLIKAT}`,
         personIds: [neu.id, ERIKA.id],
         gemeinsameElternIds: [MUTTER],
       },
@@ -320,7 +490,7 @@ describe("warnungenZurPerson – mögliche Doppelerfassung", () => {
 
     expect(
       warnungenZurPerson(neu, BESTAND).map((warnung) => warnung.code),
-    ).toEqual(["lebend-trotz-sterbedatum", "moegliches-duplikat"]);
+    ).toEqual(["lebend-trotz-todesangaben", "moegliches-duplikat"]);
   });
 });
 
@@ -328,24 +498,71 @@ describe("normalisiereName", () => {
   it.each([
     ["  Anna   Maria ", "anna maria"],
     ["ERIKA", "erika"],
-    ["Müller", "müller"],
-    ["Anna Maria", "anna maria"],
-    ["Müller-Lüdenscheidt", "müller-lüdenscheidt"],
+    ["Müller", "mueller"],
+    ["MÜLLER", "mueller"],
+    ["Müller", "mueller"],
+    ["Mueller", "mueller"],
+    ["Müller-Lüdenscheidt", "mueller luedenscheidt"],
+    ["Strauß", "strauss"],
     ["Strasse", "strasse"],
+    ["René", "rene"],
+    ["Hans-Peter", "hans peter"],
+    ["Hans – Peter", "hans peter"],
+    ["Meyer", "meyer"],
   ])("normalisiert „%s“ zu „%s“", (name, erwartet) => {
     expect(normalisiereName(name)).toBe(erwartet);
   });
 });
 
-describe("warnungenZurPartnerschaft – Status im Widerspruch zu Ereignissen", () => {
+describe("warnungenZurElternKindBeziehung – Verweis auf archivierte Person", () => {
+  const BEZIEHUNG = elternteil(101, MUTTER, ERIKA.id);
+  const HINWEIS =
+    "Sie und diese Beziehung erscheinen erst nach dem Wiederherstellen im Stammbaum. Bitte prüfen; es wird nichts automatisch wiederhergestellt.";
+
+  it("warnt nicht, solange keine der beiden Personen archiviert ist", () => {
+    expect(
+      warnungenZurElternKindBeziehung(BEZIEHUNG, {
+        archiviertePersonIds: new Set([MAX.id]),
+      }),
+    ).toEqual([]);
+  });
+
+  it.each<[string, PersonId[], string]>([
+    ["die Elternperson", [MUTTER], "Die Elternperson ist archiviert."],
+    ["die Kindperson", [ERIKA.id], "Die Kindperson ist archiviert."],
+    [
+      "beide Personen",
+      [MUTTER, ERIKA.id],
+      "Eltern- und Kindperson sind archiviert.",
+    ],
+  ])(
+    "warnt, wenn %s archiviert ist, und blockiert nichts",
+    (_fall, archiviert, beschreibung) => {
+      expect(
+        warnungenZurElternKindBeziehung(BEZIEHUNG, {
+          archiviertePersonIds: new Set(archiviert),
+        }),
+      ).toEqual([
+        {
+          code: "verweis-auf-archivierte-person",
+          meldung: `${beschreibung} ${HINWEIS}`,
+          personIds: archiviert,
+        },
+      ]);
+    },
+  );
+});
+
+describe("warnungenZurPartnerschaft", () => {
   const PARTNERSCHAFT_ID = partnerschaftIdSchema().parse(uuid(201));
   const WIEDERHEIRAT_ID = partnerschaftIdSchema().parse(uuid(202));
 
   function partnerschaft(
     status: PartnerschaftStatus,
+    art: PartnerschaftArt = "Ehe",
     id = PARTNERSCHAFT_ID,
   ): Partnerschaft {
-    return { id, personIds: [ERIKA.id, MAX.id], art: "Ehe", status };
+    return { id, personIds: [ERIKA.id, MAX.id], art, status };
   }
 
   function ereignis(
@@ -362,89 +579,173 @@ describe("warnungenZurPartnerschaft – Status im Widerspruch zu Ereignissen", (
     };
   }
 
+  /** Bestand mit diesen Ereignissen und ohne archivierte Personen. */
+  function mitEreignissen(...lebensereignisse: Lebensereignis[]) {
+    return { lebensereignisse, archiviertePersonIds: new Set<PersonId>() };
+  }
+
   const HEIRAT = ereignis(301, "Heirat", { praezision: "jahr", jahr: 1970 });
   const SCHEIDUNG = ereignis(302, "Scheidung", {
     praezision: "monat",
     jahr: 1980,
     monat: 3,
   });
-
-  it("warnt bei Status „bestehend“ trotz Scheidung", () => {
-    expect(
-      warnungenZurPartnerschaft(partnerschaft("bestehend"), [
-        HEIRAT,
-        SCHEIDUNG,
-      ]),
-    ).toEqual([
-      {
-        code: "partnerschaftsstatus-widerspricht-ereignis",
-        meldung:
-          "Der Status „bestehend“ widerspricht dem erfassten Ereignis Scheidung (März 1980). Bitte prüfen; der Status wird nicht automatisch geändert.",
-        partnerschaftId: PARTNERSCHAFT_ID,
-        ereignisIds: [SCHEIDUNG.id],
-      },
-    ]);
+  const TRENNUNG = ereignis(305, "Trennung", {
+    praezision: "jahr",
+    jahr: 1979,
   });
 
-  it("nennt alle widersprechenden Ereignisse, auch ohne bekanntes Datum", () => {
-    const zweiteScheidung = ereignis(303, "Scheidung", {
-      praezision: "unbekannt",
+  describe("Status im Widerspruch zu Ereignissen", () => {
+    it("warnt bei Status „bestehend“ trotz Scheidung", () => {
+      expect(
+        warnungenZurPartnerschaft(
+          partnerschaft("bestehend"),
+          mitEreignissen(HEIRAT, SCHEIDUNG),
+        ),
+      ).toEqual([
+        {
+          code: "partnerschaftsstatus-widerspricht-ereignis",
+          meldung:
+            "Der Status „bestehend“ widerspricht dem erfassten Ereignis Scheidung (März 1980). Bitte prüfen; der Status wird nicht automatisch geändert.",
+          partnerschaftId: PARTNERSCHAFT_ID,
+          ereignisIds: [SCHEIDUNG.id],
+        },
+      ]);
     });
 
-    expect(
-      warnungenZurPartnerschaft(partnerschaft("bestehend"), [
-        SCHEIDUNG,
-        zweiteScheidung,
-      ]),
-    ).toEqual([
-      expect.objectContaining({
-        meldung:
-          "Der Status „bestehend“ widerspricht den erfassten Ereignissen Scheidung (März 1980) und Scheidung (Datum unbekannt). Bitte prüfen; der Status wird nicht automatisch geändert.",
-        ereignisIds: [SCHEIDUNG.id, zweiteScheidung.id],
-      }),
-    ]);
-  });
-
-  it("warnt nicht ohne widersprechendes Ereignis", () => {
-    expect(
-      warnungenZurPartnerschaft(partnerschaft("bestehend"), [HEIRAT]),
-    ).toEqual([]);
-  });
-
-  it.each<PartnerschaftStatus>(["beendet", "unbekannt"])(
-    "warnt nicht beim Status „%s“ mit Scheidung",
-    (status) => {
-      expect(
-        warnungenZurPartnerschaft(partnerschaft(status), [HEIRAT, SCHEIDUNG]),
-      ).toEqual([]);
-    },
-  );
-
-  it("berücksichtigt nur Ereignisse dieser Partnerschaft (Wiederheirat)", () => {
-    const wiederheirat = ereignis(
-      304,
-      "Heirat",
-      { praezision: "jahr", jahr: 1985 },
-      WIEDERHEIRAT_ID,
+    it.each(PARTNERSCHAFT_ARTEN)(
+      "warnt bei einer Scheidung unabhängig von der Art („%s“)",
+      (art) => {
+        expect(
+          warnungenZurPartnerschaft(
+            partnerschaft("bestehend", art),
+            mitEreignissen(SCHEIDUNG),
+          ).map((warnung) => warnung.code),
+        ).toEqual(["partnerschaftsstatus-widerspricht-ereignis"]);
+      },
     );
 
-    expect(
-      warnungenZurPartnerschaft(partnerschaft("bestehend", WIEDERHEIRAT_ID), [
-        HEIRAT,
-        SCHEIDUNG,
-        wiederheirat,
-      ]),
-    ).toEqual([]);
-  });
+    it("nennt alle widersprechenden Ereignisse, auch ohne bekanntes Datum", () => {
+      const zweiteScheidung = ereignis(303, "Scheidung", {
+        praezision: "unbekannt",
+      });
 
-  it("warnt bei einer Trennung nicht (offene Fachentscheidung, docs/OFFENE_PUNKTE.md)", () => {
-    const trennung = ereignis(305, "Trennung", {
-      praezision: "jahr",
-      jahr: 1979,
+      expect(
+        warnungenZurPartnerschaft(
+          partnerschaft("bestehend"),
+          mitEreignissen(SCHEIDUNG, zweiteScheidung),
+        ),
+      ).toEqual([
+        expect.objectContaining({
+          meldung:
+            "Der Status „bestehend“ widerspricht den erfassten Ereignissen Scheidung (März 1980) und Scheidung (Datum unbekannt). Bitte prüfen; der Status wird nicht automatisch geändert.",
+          ereignisIds: [SCHEIDUNG.id, zweiteScheidung.id],
+        }),
+      ]);
     });
 
-    expect(
-      warnungenZurPartnerschaft(partnerschaft("bestehend"), [HEIRAT, trennung]),
-    ).toEqual([]);
+    it("warnt bei einer Trennung, wenn die Art „Partnerschaft“ ist", () => {
+      expect(
+        warnungenZurPartnerschaft(
+          partnerschaft("bestehend", "Partnerschaft"),
+          mitEreignissen(TRENNUNG),
+        ),
+      ).toEqual([
+        {
+          code: "partnerschaftsstatus-widerspricht-ereignis",
+          meldung:
+            "Der Status „bestehend“ widerspricht dem erfassten Ereignis Trennung (1979). Bitte prüfen; der Status wird nicht automatisch geändert.",
+          partnerschaftId: PARTNERSCHAFT_ID,
+          ereignisIds: [TRENNUNG.id],
+        },
+      ]);
+    });
+
+    it.each<PartnerschaftArt>(["Ehe", "unbekannt"])(
+      "warnt bei einer Trennung nicht, wenn die Art „%s“ ist",
+      (art) => {
+        expect(
+          warnungenZurPartnerschaft(
+            partnerschaft("bestehend", art),
+            mitEreignissen(HEIRAT, TRENNUNG),
+          ),
+        ).toEqual([]);
+      },
+    );
+
+    it("warnt nicht ohne widersprechendes Ereignis", () => {
+      expect(
+        warnungenZurPartnerschaft(
+          partnerschaft("bestehend"),
+          mitEreignissen(HEIRAT),
+        ),
+      ).toEqual([]);
+    });
+
+    it.each<PartnerschaftStatus>(["beendet", "unbekannt"])(
+      "warnt nicht beim Status „%s“ mit Scheidung oder Trennung",
+      (status) => {
+        expect(
+          warnungenZurPartnerschaft(
+            partnerschaft(status, "Partnerschaft"),
+            mitEreignissen(HEIRAT, TRENNUNG, SCHEIDUNG),
+          ),
+        ).toEqual([]);
+      },
+    );
+
+    it("berücksichtigt nur Ereignisse dieser Partnerschaft (Wiederheirat)", () => {
+      const wiederheirat = ereignis(
+        304,
+        "Heirat",
+        { praezision: "jahr", jahr: 1985 },
+        WIEDERHEIRAT_ID,
+      );
+
+      expect(
+        warnungenZurPartnerschaft(
+          partnerschaft("bestehend", "Ehe", WIEDERHEIRAT_ID),
+          mitEreignissen(HEIRAT, SCHEIDUNG, wiederheirat),
+        ),
+      ).toEqual([]);
+    });
+  });
+
+  describe("Verweis auf archivierte Personen", () => {
+    const HINWEIS =
+      "Sie und diese Partnerschaft erscheinen erst nach dem Wiederherstellen im Stammbaum. Bitte prüfen; es wird nichts automatisch wiederhergestellt.";
+
+    it.each<[string, PersonId[], string]>([
+      ["eine der beiden", [MAX.id], "Eine der beiden Personen ist archiviert."],
+      ["beide", [ERIKA.id, MAX.id], "Beide Personen sind archiviert."],
+    ])(
+      "warnt, wenn %s Personen archiviert sind",
+      (_fall, archiviert, beschreibung) => {
+        expect(
+          warnungenZurPartnerschaft(partnerschaft("unbekannt"), {
+            lebensereignisse: [],
+            archiviertePersonIds: new Set(archiviert),
+          }),
+        ).toEqual([
+          {
+            code: "verweis-auf-archivierte-person",
+            meldung: `${beschreibung} ${HINWEIS}`,
+            personIds: archiviert,
+          },
+        ]);
+      },
+    );
+
+    it("liefert Status- und Archivwarnung gemeinsam", () => {
+      expect(
+        warnungenZurPartnerschaft(partnerschaft("bestehend"), {
+          lebensereignisse: [SCHEIDUNG],
+          archiviertePersonIds: new Set([ERIKA.id]),
+        }).map((warnung) => warnung.code),
+      ).toEqual([
+        "partnerschaftsstatus-widerspricht-ereignis",
+        "verweis-auf-archivierte-person",
+      ]);
+    });
   });
 });

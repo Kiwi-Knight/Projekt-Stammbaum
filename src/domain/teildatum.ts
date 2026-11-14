@@ -41,8 +41,10 @@ export type Teildatum =
 export type TeildatumPraezision = Teildatum["praezision"];
 
 /**
- * Technischer Wertebereich für Jahre (vierstellige Darstellung). Fachliche
- * Plausibilitätsgrenzen sind nicht festgelegt (siehe docs/OFFENE_PUNKTE.md).
+ * Wertebereich für Jahre; im MVP werden Jahre immer vierstellig eingegeben und
+ * angezeigt. Eine fachliche Plausibilitätsprüfung (z. B. Daten in der Zukunft)
+ * gibt es im MVP nicht (docs/DOMAIN_MODEL.md, „Datumsangaben und historische
+ * Unsicherheit“).
  */
 export const TEILDATUM_JAHR_MIN = 1;
 export const TEILDATUM_JAHR_MAX = 9999;
@@ -67,8 +69,8 @@ export interface NachTeildatumSortiert<T> {
   readonly datiert: T[];
   /**
    * Einträge mit unbekanntem Datum in Eingabereihenfolge. Für sie gibt es
-   * keinen frühestmöglichen Zeitpunkt; ihre Position in sortierten Listen ist
-   * eine offene Fachentscheidung (siehe docs/OFFENE_PUNKTE.md).
+   * keinen frühestmöglichen Zeitpunkt. In der Anzeige stehen sie nach allen
+   * datierten Einträgen (`ordneNachTeildatum`).
    */
   readonly undatiert: T[];
 }
@@ -415,7 +417,8 @@ export function vergleicheTeildaten(a: Teildatum, b: Teildatum): Zeitvergleich {
  * Sortiert stabil nach dem frühestmöglichen Tag der jeweiligen Angabe. Bei
  * gleichem frühestmöglichem Tag bleibt die Eingabereihenfolge erhalten; es
  * wird kein Mittelwert gebildet. Einträge mit unbekanntem Datum werden
- * getrennt zurückgegeben (siehe `NachTeildatumSortiert.undatiert`).
+ * getrennt zurückgegeben (siehe `NachTeildatumSortiert.undatiert`); die
+ * Reihenfolge für die Anzeige liefert `ordneNachTeildatum`.
  */
 export function sortiereNachTeildatum<T>(
   eintraege: readonly T[],
@@ -435,4 +438,20 @@ export function sortiereNachTeildatum<T>(
 
   datiert.sort((x, y) => x.fruehestens - y.fruehestens || x.index - y.index);
   return { datiert: datiert.map((x) => x.eintrag), undatiert };
+}
+
+/**
+ * Reihenfolge für die Anzeige, einheitlich für beide Stammbaumansichten:
+ * zuerst die datierten Einträge wie bei `sortiereNachTeildatum`, danach die
+ * Einträge mit unbekanntem Datum in Eingabereihenfolge. Ihre Position am Ende
+ * ist reine Darstellung und behauptet keine zeitliche Abfolge. Damit sie der
+ * Erfassungsreihenfolge entspricht, übergibt der Aufrufer die Einträge in
+ * dieser Reihenfolge.
+ */
+export function ordneNachTeildatum<T>(
+  eintraege: readonly T[],
+  datumVon: (eintrag: T) => Teildatum,
+): T[] {
+  const { datiert, undatiert } = sortiereNachTeildatum(eintraege, datumVon);
+  return [...datiert, ...undatiert];
 }

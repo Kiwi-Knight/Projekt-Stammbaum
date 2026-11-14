@@ -90,6 +90,19 @@ describe("personSchema", () => {
     });
   });
 
+  it("speichert Notizen Zeichen für Zeichen, auch mit Leerraum am Rand", () => {
+    const person = { ...ERIKA, notizen: "  Eingerückt.\nZweite Zeile.\n" };
+
+    expect(personSchema.parse(person)).toStrictEqual(person);
+  });
+
+  it("speichert eine Notiz ohne sichtbaren Inhalt als nicht erfasst", () => {
+    expect(personSchema.parse({ ...ERIKA, notizen: " \n\t " })).toStrictEqual({
+      ...ERIKA,
+      notizen: null,
+    });
+  });
+
   it.each<[string, unknown, (string | number)[], string]>([
     [
       "ein unbekanntes Lebend-Kennzeichen",

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   formatiereTeildatum,
+  ordneNachTeildatum,
   parseTeildatum,
   sortiereNachTeildatum,
   type Teildatum,
@@ -347,5 +348,67 @@ describe("sortiereNachTeildatum", () => {
 
   it("liefert für eine leere Liste leere Ergebnisse", () => {
     expect(sortiere([])).toStrictEqual({ datiert: [], undatiert: [] });
+  });
+});
+
+describe("ordneNachTeildatum", () => {
+  interface Eintrag {
+    readonly name: string;
+    readonly datum: Teildatum;
+  }
+
+  const eintrag = (name: string, datum: Teildatum): Eintrag =>
+    Object.freeze({ name, datum });
+  const ordne = (liste: readonly Eintrag[]) =>
+    ordneNachTeildatum(liste, (e) => e.datum).map((e) => e.name);
+
+  it("stellt Einträge mit unbekanntem Datum ans Ende, in Eingabereihenfolge", () => {
+    const liste = Object.freeze([
+      eintrag("Carla", unbekannt),
+      eintrag("Bernd", monat(1922, 6)),
+      eintrag("Erik", unbekannt),
+      eintrag("Anna", jahr(1920)),
+      eintrag("Dieter", jahr(1925)),
+    ]);
+
+    expect(ordne(liste)).toEqual(["Anna", "Bernd", "Dieter", "Carla", "Erik"]);
+  });
+
+  it("ordnet datierte Einträge wie sortiereNachTeildatum, stabil und ohne Mittelwert", () => {
+    const liste = [
+      eintrag("Juni 1920", monat(1920, 6)),
+      eintrag("1920", jahr(1920)),
+      eintrag("1. Januar 1920", tag(1920, 1, 1)),
+    ];
+
+    expect(ordne(liste)).toEqual(["1920", "1. Januar 1920", "Juni 1920"]);
+  });
+
+  it.each<[string, Eintrag[], string[]]>([
+    ["eine leere Liste", [], []],
+    [
+      "nur undatierte Einträge",
+      [eintrag("Y", unbekannt), eintrag("X", unbekannt)],
+      ["Y", "X"],
+    ],
+    [
+      "nur datierte Einträge",
+      [eintrag("1921", jahr(1921)), eintrag("1800", jahr(1800))],
+      ["1800", "1921"],
+    ],
+  ])("behandelt %s", (_fall, liste, erwartet) => {
+    expect(ordne(liste)).toEqual(erwartet);
+  });
+
+  it("liefert dieselben Objekte und lässt die Eingabeliste unverändert", () => {
+    const anna = eintrag("Anna", jahr(1920));
+    const carla = eintrag("Carla", unbekannt);
+    const liste = Object.freeze([carla, anna]);
+
+    const ergebnis = ordneNachTeildatum(liste, (e) => e.datum);
+
+    expect(ergebnis).toEqual([anna, carla]);
+    expect(ergebnis[0]).toBe(anna);
+    expect(liste).toEqual([carla, anna]);
   });
 });
