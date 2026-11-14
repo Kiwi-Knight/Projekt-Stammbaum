@@ -89,6 +89,35 @@ Datenschutzregeln halten.
   und Infrastruktur erleichtert. Identitäten, Rollen und
   Zugriffskontrollmechanismen werden im MVP nicht vorwegimplementiert.
 
+## Datenhaltung
+
+Diese technischen Festlegungen gelten für das Datenbankschema
+(`src/infrastructure/db/schema.ts`) und seine Migrationen:
+
+- **IDs:** Personen, Eltern-Kind-Beziehungen, Partnerschaften und
+  Lebensereignisse tragen UUIDs in Kleinbuchstaben. Die Application-Schicht
+  vergibt sie beim Anlegen, nicht die Datenbank; Export und Import übernehmen
+  sie unverändert.
+- **Standardwerte:** Die Datenbank setzt keine Standardwerte. Standardwerte und
+  Vorbelegungen (z. B. Lebend-Kennzeichen `unbekannt`) setzt die Domain.
+- **Teildatum:** Ein Teildatum wird als ein JSON-Wert (`jsonb`) in genau der
+  Form des Domain-Werts gespeichert, nicht in getrennten Spalten für Präzision,
+  Jahr, Monat und Tag. Die Präzision bleibt so erhalten, und ein späterer
+  Qualifizierer (ca./vor/nach/zwischen) braucht keine Schemaänderung. Sortiert
+  wird in der Domain.
+- **Fachregeln:** Die Datenbank sichert Datentypen, Pflichtspalten sowie
+  Primär- und Fremdschlüssel. Wertelisten, Selbstbezug, Zyklen und „zwei
+  verschiedene Personen“ prüft ausschließlich die Domain; ein neuer Auswahlwert
+  braucht so keine Migration. Deshalb wird nur über die Anwendungsfälle
+  geschrieben, und die Repositories prüfen gelesene Datensätze mit den
+  Domain-Schemas.
+- **Löschen:** Alle Verweise sind eingeschränkt (`ON DELETE RESTRICT`); nichts
+  wird automatisch mitgelöscht. Einen blockierten Löschversuch meldet die
+  Datenbank mit SQLSTATE `23001`. Welche Verweise ein Löschen blockieren,
+  ermittelt die Anwendung für das geführte Löschen selbst.
+- **Partnerschaft:** Die beiden Personen stehen in den Spalten `person_1_id`
+  und `person_2_id`; die Nummerierung hat keine fachliche Bedeutung.
+
 ## Qualitäts- und Entscheidungsstrategie
 
 - Änderungen bearbeiten jeweils einen klar abgegrenzten Anwendungsfall.
@@ -113,4 +142,5 @@ Datenschutzregeln halten.
   aufgenommen werden.
 
 Diese Punkte dürfen die Schichtengrenzen nicht unterlaufen, werden aber erst
-bei bestätigtem Bedarf entschieden.
+bei bestätigtem Bedarf entschieden. Technische Hinweise für die Zeit nach dem
+MVP sammelt docs/NACH_MVP.md.

@@ -157,8 +157,9 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Domain → Datenbank → Domain samt Teildatum-Präzision; die Fehlerpfade von
   `db:migrate` sind getestet. **Offen:** Verify „`db:migrate` läuft gegen die
   lokale PostgreSQL“, weil auf dem Entwicklungsrechner weder Docker noch
-  PostgreSQL installiert ist; danach Status auf „erledigt“ setzen. Annahmen in
-  `docs/OFFENE_PUNKTE.md`.
+  PostgreSQL installiert ist; danach Status auf „erledigt“ setzen. Die
+  technischen Festlegungen sind bestätigt und stehen in `docs/ARCHITECTURE.md`
+  (Abschnitt „Datenhaltung“).
 
 ### P5 — Repository-Schicht
 - **Inhalt:** Repository-Interfaces (in der Application-Schicht definiert) und
@@ -167,7 +168,9 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Verify:** Integrationstests gegen eine Test-DB (anlegen/lesen/aktualisieren,
   Präzision bleibt erhalten).
 - **Abhängigkeit:** P4 (und P2).
-- **Doku-Kapitel:** ARCHITECTURE (Application, Infrastructure).
+- **Doku-Kapitel:** ARCHITECTURE (Application, Infrastructure, Datenhaltung).
+- **Beachten:** Erfassungsreihenfolge undatierter Einträge bereitstellen
+  (Hinweis in `docs/OFFENE_PUNKTE.md`).
 
 ### P6 — Use-Cases: Personen
 - **Inhalt:** Person anlegen, bearbeiten, suchen, archivieren, wiederherstellen
@@ -179,7 +182,11 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Verify:** Use-Case-Tests: Lösch-Blockierung + Liste der Verweise; Suche
   liefert archivierte (markiert).
 - **Abhängigkeit:** P5, P3.
-- **Doku-Kapitel:** MVP (Bestätigter MVP-Umfang), DOMAIN_MODEL (Person).
+- **Doku-Kapitel:** MVP (Bestätigter MVP-Umfang), DOMAIN_MODEL (Person,
+  Validierung und Warnungen).
+- **Beachten:** Die offene Fachentscheidung zum Entfernen von Partnerschaften
+  und Lebensereignissen (`docs/OFFENE_PUNKTE.md`) betrifft das geführte
+  Löschen.
 
 ### P7 — Use-Cases: Beziehungen & Ereignisse
 - **Inhalt:** Eltern-Kind-Beziehung anlegen/ändern/entfernen; Partnerschaft
@@ -191,7 +198,10 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   mit zwei verschiedenen Personen) und Szenario „Wiederheirat erzeugt zwei
   Partnerschaften".
 - **Abhängigkeit:** P6.
-- **Doku-Kapitel:** DOMAIN_MODEL (Eltern-Kind, Partnerschaft, Lebensereignis).
+- **Doku-Kapitel:** DOMAIN_MODEL (Eltern-Kind, Partnerschaft, Lebensereignis,
+  Validierung und Warnungen).
+- **Beachten:** Vor Beginn die offene Fachentscheidung zum Ändern und Entfernen
+  von Partnerschaften und Lebensereignissen klären (`docs/OFFENE_PUNKTE.md`).
 
 ### P8 — Seed-/Beispieldaten
 - **Inhalt:** Deterministische, nicht-reale Beispieldaten über die Use-Cases;
@@ -228,6 +238,8 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Löschen zeigt blockierende Verweise.
 - **Abhängigkeit:** P10.
 - **Doku-Kapitel:** UI_SPEC (Gemeinsame Datenbasis, Umgang mit Personendaten).
+- **Beachten:** offene Fachentscheidung zur Zusammensetzung des Anzeigenamens
+  (`docs/OFFENE_PUNKTE.md`).
 
 ### P12 — UI: Klassische Ansicht
 - **Inhalt:** Eigene einfache Darstellung aus der gemeinsamen Datenbasis als
@@ -241,6 +253,8 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Name, keine archivierten); dieselben Daten wie die Datenquelle.
 - **Abhängigkeit:** P11.
 - **Doku-Kapitel:** UI_SPEC (Klassische Stammbaumansicht).
+- **Beachten:** offene Fachentscheidung zur Zusammensetzung des Anzeigenamens
+  (`docs/OFFENE_PUNKTE.md`).
 
 ### P13 — UI: Interaktive Ansicht
 - **Inhalt:** Navigation zu einer Person, Zoomen/Verschieben, Zentrieren/
@@ -265,9 +279,12 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - Leitprinzip: Datenmodell/DB allgemein halten (z. B. beliebig viele
   Elternbeziehungen), MVP-UI einfach (2 Elternplätze). Spätere Erweiterungen
   sollen additiv bleiben, ohne Schema-Migration.
+- Was im MVP bewusst einfach bleibt und danach überprüft oder erweitert werden
+  kann, sammelt `docs/NACH_MVP.md`.
 
 ### Spätere Pakete (außerhalb P0–P13)
-Erst bei bestätigtem Bedarf; durch das Datenmodell additiv vorbereitet:
+Erst bei bestätigtem Bedarf; durch das Datenmodell additiv vorbereitet
+(weitere Kandidaten und Hinweise in `docs/NACH_MVP.md`):
 
 - **Datenschutz-Export** mit Vollmaskierung (lebende/unbekannte Personen).
 - **Merge-Import** in bestehende Bestände (ID-/Duplikat-/Konfliktlösung).

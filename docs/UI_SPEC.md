@@ -57,8 +57,9 @@ Sie muss:
   spätere Erweiterung);
 - jede Person als **genau einen Knoten** darstellen (stabile Identität); führen
   mehrere Pfade zur selben Person, wird verlinkt oder markiert statt dupliziert;
-- in der Personenbox **nur den Namen** zeigen; Lebensjahre und alle weiteren
-  Angaben erscheinen im Detailpanel;
+- in der Personenbox **nur den Namen** zeigen (ohne erfassten Namen den
+  Platzhalter „N. N.“, siehe „Umgang mit Personen- und Beziehungsdaten“);
+  Lebensjahre und alle weiteren Angaben erscheinen im Detailpanel;
 - unvollständige historische Angaben zeigen können, ohne fehlende
   Informationen zu erfinden;
 - Fälle wie unbekannte Eltern, Adoptionen, mehrere Partnerschaften und
@@ -102,6 +103,13 @@ konkrete Bibliothek festgelegt.
 Die Oberfläche muss mit erweiterten Personendaten sowie unvollständigen oder
 historischen Angaben umgehen können. Sie darf keine scheinbare Präzision
 erzeugen, etwa durch das Ergänzen nicht erfasster Datumsbestandteile.
+
+Eine Person ohne erfassten Namen – weder Vor-, Nach- noch Geburtsname –
+erscheint in beiden Stammbaumansichten mit dem Platzhalter „N. N.“
+(genealogisch für „Name unbekannt“). Der Platzhalter ist reine Darstellung und
+wird nicht gespeichert. Wo nach Datum sortiert wird, gilt die Regel aus
+docs/DOMAIN_MODEL.md: Einträge mit unbekanntem Datum stehen am Ende, ohne dass
+damit eine zeitliche Abfolge behauptet wird.
 
 Die verbindliche Feldliste für Personen, die Bedeutung von Datumsangaben und
 die Semantik von Beziehungen werden im Domänenmodell festgelegt. Die UI

@@ -41,7 +41,11 @@ Hosting jedoch nicht strukturell verhindern.
 Eine Person repräsentiert eine identifizierbare Person im Stammbaum. Eine
 stabile fachliche Identität ermöglicht, dass Beziehungen, Ereignisse sowie
 Import und Export unabhängig von einer konkreten Anzeige oder Speicherung auf
-die Person verweisen können.
+die Person verweisen können. Die Identität ist eine UUID in Kleinbuchstaben
+(`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`); sie wird beim Anlegen vergeben und
+über Speicherung, Export und Import zeichengleich beibehalten. Andere
+Schreibweisen werden abgelehnt statt umgeschrieben. Dasselbe gilt für
+Eltern-Kind-Beziehungen, Partnerschaften und Lebensereignisse.
 
 Der verbindliche Felderkatalog für das MVP ist ein **erweiterter Kern** aus
 Einzelwert-Feldern:
@@ -63,6 +67,15 @@ Berufe, mehrere Namensvarianten/Schreibweisen sowie Quellen – gehören **nicht
 zum MVP. Sie werden später als eigene Datensätze ergänzt, ohne den Kern
 aufzugeben. Die Grundstruktur hält diese Erweiterung additiv offen.
 
+Außer der Identität ist **keine Angabe Pflicht**; eine Person kann auch ohne
+Namen erfasst werden (z. B. „erste Ehefrau von X, Name unbekannt“). Ein
+fehlender Name wird nicht durch einen Ersatztext gespeichert; wie die Ansichten
+eine Person ohne Namen zeigen, regelt docs/UI_SPEC.md. Nicht erfasste Angaben
+haben genau eine Form: Leerraum am Rand von Textangaben wird entfernt, und ein
+leerer Text gilt als nicht erfasst. **Notizen** werden davon abweichend Zeichen
+für Zeichen gespeichert; nur eine Notiz ohne sichtbaren Inhalt gilt als nicht
+erfasst. Ein nicht erfasstes Datum ist das Teildatum `unbekannt`.
+
 Geburt und Tod werden im MVP als Personenfelder geführt (nicht zusätzlich als
 Lebensereignis), um Doppelpflege der Geburts-/Sterbedaten zu vermeiden. Die
 Lebensereignis-Entität bleibt davon unberührt generisch und erweiterbar.
@@ -73,7 +86,10 @@ bestimmte UI-Darstellung dürfen dabei keine Beziehung implizit erzeugen oder
 beschränken.
 
 Personen können im MVP **archiviert** werden. Archivieren blendet eine Person
-aus und erhält alle Verweise. **Endgültiges Löschen** ist ein eigener,
+aus und erhält alle Verweise. Das Archiv-Kennzeichen ist eine Ja/Nein-Angabe der
+Person; eine neu angelegte Person ist nicht archiviert. Neue Verweise auf eine
+archivierte Person sind erlaubt, lösen aber eine Warnung aus (siehe Abschnitt
+„Validierung und Warnungen“). **Endgültiges Löschen** ist ein eigener,
 expliziter Schritt; es wird blockiert bzw. warnt, solange noch Beziehungen oder
 Ereignisse auf die Person zeigen. Bestehende Verweise dürfen durch Archivieren
 oder Löschen nicht stillschweigend zerstört werden.
@@ -100,6 +116,15 @@ Fachlich bestätigt sind:
 - Der Typ erlaubt Adoptionen und andere nicht-biologische Bezüge, ohne sie als
   Sonderfall zu behandeln. `adoptiert` deckt die rechtliche, `sozial` die
   soziale Elternschaft (Stief-/Pflegeverhältnis) ab.
+- Eine Beziehung verweist nur auf **erfasste Personen**: Eltern- und Kindperson
+  müssen als Person erfasst sein.
+- **Keine doppelte Beziehung:** Dieselbe Elternperson, dieselbe Kindperson und
+  derselbe Typ werden nur einmal erfasst; ein zweiter gleicher Eintrag wird
+  abgelehnt. Verschiedene Typen zwischen denselben Personen (z. B. biologisch
+  und adoptiert) bleiben erlaubt.
+- Der Typ einer neuen Beziehung ist mit `unbekannt` **vorbelegt**.
+- Beim **Ändern** einer Beziehung sind Personen und Typ änderbar; die ID bleibt
+  erhalten.
 
 Die getrennte Modellierung hält insbesondere folgende Fälle offen: unbekannte
 oder nicht erfasste Eltern, Adoptionen, mehrere relevante Elternbeziehungen
@@ -109,14 +134,14 @@ Eine Beziehung kann künftig weitere Angaben tragen (Zeitraum,
 Sicherheitseinschätzung, Quellen). Diese gehören nicht zum MVP.
 
 Für das MVP gelten als **Validierungs-Minimum**: keine Person als eigener
-Elternteil (Selbstbezug), keine Zyklen in Eltern-Kind-Beziehungen und eine
-Duplikat-**Warnung** (kein harter Block). Die **Duplikat-Warnung** greift bei
-gleichem normalisiertem Vor- und Nachnamen und überlappender Geburtsangabe;
-gemeinsame Eltern verstärken den Verdacht. Es findet **keine automatische
-Zusammenführung** statt – der Benutzer entscheidet. Diese Regeln werden zentral
-validiert und für Benutzer verständlich zurückgemeldet. Darüber hinausgehende
-zeitliche oder logische Prüfungen bleiben wegen der nur teilweise bekannten
-Datumsangaben bewusst leichtgewichtig.
+Elternteil (Selbstbezug), keine Zyklen in Eltern-Kind-Beziehungen, keine
+doppelte Beziehung gleichen Typs und eine Duplikat-**Warnung** für Personen
+(kein harter Block). Es findet **keine automatische Zusammenführung** statt –
+der Benutzer entscheidet. Diese Regeln werden zentral validiert und für
+Benutzer verständlich zurückgemeldet; die genauen Regeln stehen im Abschnitt
+„Validierung und Warnungen“. Darüber hinausgehende zeitliche oder logische
+Prüfungen bleiben wegen der nur teilweise bekannten Datumsangaben bewusst
+leichtgewichtig.
 
 ### Partnerschaft
 
@@ -134,8 +159,12 @@ Eine Partnerschaft wird **schlank** modelliert: beteiligte Personen, eine
 `beendet`, `unbekannt`). Der Status wird **manuell gesetzt** und nicht
 automatisch aus Ereignissen abgeleitet. Widerspricht der Status den erfassten
 Ereignissen (z. B. Status `bestehend` trotz vorhandenem Scheidungsereignis),
-erscheint eine **nicht-blockierende Warnung**; die Eingabe gewinnt. Eine
-Partnerschaft umfasst genau zwei verschiedene Personen.
+erscheint eine **nicht-blockierende Warnung**; die Eingabe gewinnt. Welche
+Ereignisse dem Status widersprechen, regelt der Abschnitt „Validierung und
+Warnungen“. Eine Partnerschaft umfasst genau zwei verschiedene Personen. Sie
+bilden ein Paar **ohne Rollen**; ihre Reihenfolge hat keine fachliche
+Bedeutung. Art und Status einer neuen Partnerschaft sind mit `unbekannt`
+**vorbelegt**.
 
 Wichtig für die Vermeidung von Doppelpflege: **Datumsfakten wie Heirat,
 Scheidung oder Trennung leben nicht an der Partnerschaft selbst, sondern
@@ -188,11 +217,32 @@ Sortieren oder Exportieren darf daraus **kein erfundenes exaktes Datum**
 entstehen (ein nur als Jahr bekanntes Datum wird nicht zu einem Tagesdatum
 ergänzt).
 
+**Eingabe und Anzeige im MVP:** Angezeigt wird „12. Juni 1920“, „Juni 1920“,
+„1920“ oder „unbekannt“. Eingegeben werden kann „12.06.1920“ (auch
+„1.6.1920“), „06.1920“, „1920“, „12. Juni 1920“, „Juni 1920“ oder „unbekannt“;
+Monatsnamen werden ausgeschrieben, Groß- und Kleinschreibung spielt keine
+Rolle, und ein leeres Feld gilt als `unbekannt`. Jede Anzeige lässt sich
+unverändert wieder eingeben. Jahre werden im MVP immer vierstellig eingegeben
+und angezeigt (z. B. „0850“); eine zweistellige Jahreszahl wird abgelehnt statt
+geraten. Erlaubt sind die Jahre 1 bis 9999; Jahre vor Christus werden nicht
+unterstützt.
+
+**Kalender im MVP:** Tagesgenaue Daten werden nach dem gregorianischen Kalender
+geprüft. Ein julianisch datierter Tag, den es gregorianisch nicht gibt (z. B.
+29.02.1700), wird mit Monats- oder Jahrespräzision erfasst; der Tag kann in den
+Notizen stehen.
+
+**Plausibilität im MVP:** Jahreszahlen werden nicht auf Plausibilität geprüft;
+auch Daten in der Zukunft lösen keine Warnung aus.
+
 **Sortierung gemischter Präzision:** stabil nach dem frühestmöglichen Zeitpunkt
 der jeweiligen Angabe. Die Anzeige zeigt die tatsächliche Präzision (z. B.
 „1920" bzw. „Juni 1920"). Überlappen zwei Angaben, sodass ihre Reihenfolge nicht
 sicher bestimmbar ist, wird **keine Reihenfolge behauptet** und kein
-Ersatz-/Mittelwert berechnet.
+Ersatz-/Mittelwert berechnet. Einträge mit **unbekanntem Datum** stehen nach
+allen datierten Einträgen, untereinander in der Reihenfolge ihrer Erfassung.
+Das ist eine reine Darstellungsreihenfolge und behauptet keine zeitliche
+Abfolge; sie gilt für beide Ansichten gleich.
 
 Bewusst **nicht** im MVP: ungefähre Angaben (ca.), Angaben wie „vor" oder
 „nach", Zeiträume sowie alternative historische Kalender und Umrechnungen.
@@ -203,6 +253,64 @@ Migration).
 Ein fehlendes Sterbedatum darf nicht als Nachweis verstanden werden, dass eine
 Person lebt; der Lebend-Status wird stattdessen über das eigene
 Personen-Kennzeichen (`ja`, `nein`, `unbekannt`) geführt.
+
+## Validierung und Warnungen
+
+Die folgenden Regeln werden zentral in der Domain geprüft und gelten für beide
+Ansichten gleich. **Blockierende Regeln** verhindern das Speichern und nennen
+den Grund verständlich. **Warnungen** blockieren nie und ändern nichts
+automatisch; die Eingabe gewinnt. Ein Quittieren oder Ausblenden einzelner
+Warnungen ist im MVP nicht vorgesehen: Eine Warnung erscheint bei jeder Prüfung
+erneut, solange ihr Anlass besteht.
+
+### Blockierende Regeln
+
+- **Erfasste Personen:** Eine Eltern-Kind-Beziehung verweist nur auf erfasste
+  Eltern- und Kindpersonen, eine Partnerschaft nur auf zwei erfasste Personen.
+- **Kein Selbstbezug:** Niemand ist sein eigener Elternteil.
+- **Keine Zyklen:** Niemand wird über Eltern-Kind-Beziehungen sein eigener
+  Vorfahre. Geprüft wird über alle Beziehungstypen, auch `adoptiert` und
+  `sozial`. Mehrere Linien zu denselben Vorfahren (Ahnenschwund, z. B. bei einer
+  Cousinenehe) sind kein Zyklus. Die Meldung nennt die kürzeste bestehende
+  Abstammungslinie.
+- **Keine doppelte Elternbeziehung:** Dieselbe Eltern- und Kindperson mit
+  demselben Typ gibt es nur einmal.
+- **Zwei verschiedene Personen** je Partnerschaft.
+
+Wird eine Beziehung geändert, bleibt ihre bisherige Fassung (gleiche ID) bei der
+Prüfung unberücksichtigt, damit sie sich nicht selbst als Konflikt meldet.
+
+### Warnungen
+
+- **Mögliches Duplikat** beim Anlegen oder Bearbeiten einer Person:
+  - Die Vornamen stimmen überein, und der Nach- oder Geburtsname der einen
+    Person stimmt mit dem Nach- oder Geburtsnamen der anderen überein (z. B.
+    „Maria Schmidt, geb. Müller“ und „Maria Müller“). Fehlende Namen gelten
+    nicht als gleich.
+  - Die Geburtsangaben überlappen (z. B. „1920“ und „Juni 1920“), oder bei
+    beiden ist das Geburtsdatum unbekannt. Ist es nur bei einer Person
+    unbekannt, wird nicht gewarnt.
+  - Namen werden normalisiert verglichen: Groß- und Kleinschreibung, Leerraum
+    und gleichwertige Unicode-Schreibweisen spielen keine Rolle; ä/ae, ö/oe,
+    ü/ue und ß/ss gelten als gleich, Akzente werden ignoriert (é = e), und ein
+    Bindestrich zählt wie ein Leerzeichen. Ähnlichkeit nach Klang (z. B.
+    Meier/Meyer) wird nicht geprüft. Gespeichert wird immer die Eingabe.
+  - Gemeinsame Elternpersonen, gleich welchen Beziehungstyps, verstärken den
+    Verdacht und werden in der Meldung genannt; allein lösen sie keine Warnung
+    aus.
+  - Archivierte Personen werden einbezogen und in der Meldung als archiviert
+    gekennzeichnet.
+- **Partnerschaftsstatus:** Der Status `bestehend` widerspricht einem
+  Scheidungsereignis (bei jeder Art) und einem Trennungsereignis bei der Art
+  `Partnerschaft`. Bei einer `Ehe` (getrennt lebend, aber verheiratet) und bei
+  der Art `unbekannt` ist eine Trennung kein Widerspruch.
+- **Lebend-Status:** Das Kennzeichen steht auf `ja`, obwohl ein Sterbedatum
+  (jede Genauigkeit außer `unbekannt`), ein Sterbeort oder ein Begräbnisort
+  erfasst ist. Das Kennzeichen wird nie automatisch geändert.
+- **Verweis auf eine archivierte Person:** Eine Eltern-Kind-Beziehung oder
+  Partnerschaft darf auf eine archivierte Person verweisen; die Warnung weist
+  darauf hin, dass die Person erst nach dem Wiederherstellen im Stammbaum
+  erscheint.
 
 ## Gemeinsame Datenbasis und Darstellung
 
@@ -237,6 +345,14 @@ JSON-Format** mit stabilen IDs, das eine verlustfreie Rundreise garantiert. Der
 **Import** erfolgt im MVP **nur in eine leere Datenbank**; das Zusammenführen
 mit einem bestehenden Bestand ist eine spätere Erweiterung. Ein GEDCOM-Export
 bleibt ebenfalls eine spätere Erweiterung.
+
+Die Werte der Auswahllisten werden in genau der hier verwendeten Schreibweise
+gespeichert und exportiert: `Ehe`, `Partnerschaft`, `Heirat`, `Scheidung` und
+`Trennung` groß, alle übrigen Werte klein. Gespeicherte und importierte
+Datensätze enthalten stets jedes Feld, nicht erfasste Angaben in ihrer leeren
+Form. Ein unvollständiger Datensatz wird beim Import mit einer Meldung je
+fehlender Angabe abgelehnt statt still ergänzt; Standardwerte und
+Vorbelegungen gelten nur beim Anlegen.
 
 ## Erweiterbarkeit
 
@@ -275,3 +391,6 @@ entscheiden bleiben:
 
 Bis diese Punkte entschieden sind, darf keine Implementierung stillschweigend
 eine fachliche Semantik festschreiben.
+
+MVP-Festlegungen, die nach dem MVP überprüft oder erweitert werden können,
+sowie Hinweise dazu sammelt docs/NACH_MVP.md.

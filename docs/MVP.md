@@ -48,10 +48,12 @@ ohne sie bereits umzusetzen.
   in der Suche und sind wiederherstellbar.
 - Adoptionen, unbekannte Eltern, mehrere Familienbeziehungen und Scheidungen
   nicht strukturell ausschließen.
-- Eingaben zentral validieren (Minimum: kein Selbstbezug, keine Zyklen,
-  Partnerschaft mit zwei verschiedenen Personen, Duplikat-Warnung über
-  Name + überlappende Geburt) und ungültige oder widersprüchliche Angaben
-  verständlich melden, statt sie stillschweigend zu speichern.
+- Eingaben zentral validieren (Minimum: kein Selbstbezug, keine Zyklen, keine
+  doppelte Elternbeziehung gleichen Typs, Partnerschaft mit zwei verschiedenen
+  Personen, Duplikat-Warnung über Name und Geburtsangabe; Einzelheiten in
+  docs/DOMAIN_MODEL.md, Abschnitt „Validierung und Warnungen“) und ungültige
+  oder widersprüchliche Angaben verständlich melden, statt sie stillschweigend
+  zu speichern.
 - Daten als vollständige, verlustfreie Sicherung (Voll-Backup) in ein eigenes,
   versioniertes JSON-Format mit stabilen IDs exportieren und **nur in eine leere
   Datenbank** wieder importieren. Ein Datenschutz-Export mit Maskierung, das
@@ -109,6 +111,8 @@ bleiben:
 
 Bis diese Punkte entschieden sind, dürfen konkrete Regeln nicht implizit durch
 Formulare, Datenbankfelder oder UI-Darstellungen festgelegt werden.
+MVP-Festlegungen, die nach dem MVP überprüft oder erweitert werden können,
+stehen in docs/NACH_MVP.md.
 
 ## Akzeptanzkriterien
 
@@ -119,8 +123,9 @@ Formulare, Datenbankfelder oder UI-Darstellungen festgelegt werden.
 - Unvollständige oder historische Angaben werden weder verworfen noch als
   präziser dargestellt, als sie erfasst wurden.
 - Ein Selbstbezug (Person als eigener Elternteil), ein Zyklus in
-  Eltern-Kind-Beziehungen oder eine Partnerschaft mit nur einer Person wird
-  nicht gespeichert; mögliche Duplikate werden gewarnt.
+  Eltern-Kind-Beziehungen, eine doppelte Elternbeziehung gleichen Typs oder eine
+  Partnerschaft mit nur einer Person wird nicht gespeichert; mögliche Duplikate
+  werden gewarnt.
 - Eine Person, auf die noch Beziehungen oder Ereignisse zeigen, kann archiviert,
   aber nicht ohne Weiteres endgültig gelöscht werden; das Löschen verlangt ein
   vorheriges Lösen der Verweise.

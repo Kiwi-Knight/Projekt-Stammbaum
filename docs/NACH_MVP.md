@@ -1,0 +1,157 @@
+# Nach dem MVP
+
+## Zweck
+
+Diese Datei sammelt Punkte für die Zeit nach dem MVP: Festlegungen, die bewusst
+nur für das MVP gelten und später überprüft oder erweitert werden können, und
+Hinweise, die bei der Weiterentwicklung beachtet werden sollten. Sie entstand
+aus der Konsolidierung der offenen Punkte am 14.11.2026.
+
+Nichts in dieser Datei ist eine beschlossene Anforderung. Ein Punkt wird erst
+nach Entscheidung des Benutzers in die Fachdokumente übernommen und dann hier
+entfernt. Was dauerhaft gilt, steht in `docs/DOMAIN_MODEL.md`, `docs/MVP.md`,
+`docs/UI_SPEC.md` und `docs/ARCHITECTURE.md` und wird hier nicht wiederholt.
+
+Allgemein gilt: Eine Regel später zu **lockern** ist unkritisch, weil alle
+bisher gültigen Daten gültig bleiben. Eine Regel später zu **verschärfen**
+verlangt dagegen, vorhandene Daten zu prüfen und gegebenenfalls zu bereinigen.
+Ändert sich das gespeicherte Format, braucht es eine Migration und eine neue
+Version des Austauschformats.
+
+## MVP-Festlegungen mit vorgesehener Überprüfung
+
+Jeder Punkt nennt den Stand im MVP, eine mögliche spätere Fassung und was dabei
+zu beachten ist.
+
+### Datumsangaben
+
+- **Jahreszahlen ohne führende Null**
+  - MVP: Jahre werden immer vierstellig eingegeben und angezeigt („0850“).
+  - Später: Anzeige „850“ und Eingabe kürzerer Jahreszahlen.
+  - Beachten: Anzeige und Eingabe müssen zueinander passen. Eine Eingabe wie
+    „20“ darf nicht unbemerkt als Jahr 20 statt 1920 gespeichert werden, zum
+    Beispiel indem nur drei- und vierstellige Jahre ab dem Jahr 100 erlaubt
+    sind. Das gespeicherte Format ändert sich dadurch nicht.
+- **Weitere Eingabeformate**
+  - MVP: „12.06.1920“, „06.1920“, „1920“, „12. Juni 1920“, „Juni 1920“ und
+    „unbekannt“.
+  - Später: ISO-Schreibweise („1920-06-12“, „1920-06“), abgekürzte Monatsnamen
+    („Jan.“, „Sept.“) und „Jänner“.
+  - Beachten: Nur die Eingabe wird erweitert; die Anzeige bleibt einheitlich.
+- **Andere Kalender**
+  - MVP: Tagesdaten werden gregorianisch geprüft. Julianische Tage, die es
+    gregorianisch nicht gibt (z. B. 29.02.1700), werden nur mit Monat oder Jahr
+    erfasst.
+  - Später: ein Kalenderkennzeichen je Datum, mit Umrechnung.
+  - Beachten: additiv zum Teildatum wie die Qualifizierer ca./vor/nach/zwischen;
+    Vergleich und Sortierung müssen dann umrechnen.
+- **Tag und Monat ohne Jahr**
+  - MVP: nicht darstellbar, zum Beispiel ein bekannter Geburtstag bei
+    unbekanntem Jahr.
+  - Später: eine zusätzliche Präzisionsstufe.
+  - Beachten: Sortierung und Überlappungsprüfung brauchen dafür eigene Regeln.
+- **Plausibilitätsprüfungen**
+  - MVP: keine, auch nicht für Daten in der Zukunft.
+  - Später: Warnungen etwa bei Daten in der Zukunft, Tod vor Geburt, einem
+    Kind, das vor seinem Elternteil geboren ist, oder Lebend-Status `ja` bei
+    sehr hohem Alter.
+  - Beachten: Gehört zum offenen Thema „Erweiterte Validierung“ im
+    DOMAIN_MODEL. Wegen unscharfer Daten eher warnen als blockieren. Die
+    Prüfung braucht das heutige Datum als Eingabe, damit sie testbar bleibt.
+
+### Beziehungen
+
+- **Zyklen über soziale Elternschaft**
+  - MVP: Zyklen werden über alle Beziehungstypen abgelehnt.
+  - Später: `sozial` aus der Zyklusprüfung ausnehmen, damit über Kreuz erfasste
+    Stiefelternschaft abbildbar wird, etwa wenn ein Vater die Tochter und sein
+    Sohn die Mutter heiratet.
+  - Beachten: Lockerung ohne Datenbereinigung. Beide Ansichten müssen dann
+    Kreise darstellen können; sie sollten jede Person ohnehin nur einmal
+    durchlaufen. Gehört zum offenen Thema „Feinere Elternschaft“.
+- **Doppelte Elternbeziehung gleichen Typs**
+  - MVP: wird abgelehnt.
+  - Später: zulassen, sobald Beziehungen Zeiträume oder Quellen tragen, etwa
+    für zwei getrennte Pflegeverhältnisse.
+  - Beachten: Lockerung ohne Datenbereinigung.
+
+### Warnungen und Duplikate
+
+- **Warnungen quittieren**
+  - MVP: Eine Warnung lässt sich nicht wegklicken und erscheint bei jeder
+    Prüfung erneut.
+  - Später: einzelne Warnungen bestätigen, etwa „kein Duplikat“ für ein
+    bestimmtes Personenpaar.
+  - Beachten: Das ist eine neue gespeicherte Angabe; Export und Import müssen
+    sie aufnehmen.
+- **Duplikat-Warnung bei nur einem unbekannten Geburtsdatum**
+  - MVP: Bei unbekanntem Geburtsdatum wird nur gewarnt, wenn es bei beiden
+    Personen fehlt.
+  - Später: auch warnen, wenn es nur bei einer fehlt.
+  - Beachten: Erst sinnvoll, wenn sich Warnungen quittieren lassen; sonst
+    melden sich gleichnamige Verwandte dauerhaft.
+- **Namensvergleich nach Klang**
+  - MVP: Als gleich gelten nur Schreibvarianten (ä/ae, ß/ss, Akzente,
+    Bindestriche).
+  - Später: ein phonetischer Vergleich, etwa die Kölner Phonetik (Meier =
+    Meyer = Maier).
+  - Beachten: deutlich mehr Fehlalarme; sinnvoll zusammen mit den
+    Namensvarianten aus dem DOMAIN_MODEL.
+
+### Personen
+
+- **Archivierungszeitpunkt**
+  - MVP: „archiviert“ ist eine Ja/Nein-Angabe.
+  - Später: zusätzlich der Zeitpunkt der Archivierung, etwa für eine Liste
+    „zuletzt archiviert“.
+  - Beachten: neue Spalte mit Migration; Export und Import müssen den Wert
+    aufnehmen.
+
+## Hinweise für die Weiterentwicklung
+
+- **Fremddaten großzügiger lesen.** Der Import des eigenen Backups bleibt
+  streng: IDs müssen kleingeschriebene UUIDs sein, und jedes Feld muss
+  vorhanden sein. Kommen Fremdformate hinzu (GEDCOM, Merge-Import), kann deren
+  Import IDs in Großbuchstaben umwandeln und fehlende Felder ergänzen. Diese
+  Toleranz gehört an die Grenze des Fremdformats, nicht in das eigene Format.
+- **Mehrsprachige Oberfläche.** Die gespeicherten Auswahlwerte sind deutsche
+  Wörter (`Ehe`, `Heirat`, `unbekannt` …) und dienen im MVP zugleich als
+  Anzeigetext. Für eine andere Sprache bekommen sie eigene Beschriftungen; die
+  gespeicherten Werte werden nicht umbenannt, sonst braucht es eine Migration
+  und eine neue Version des Austauschformats.
+- **Sicherungen in der Datenbank.** Im MVP prüft nur die Domain fachliche
+  Regeln. Schreiben später mehrere Wege in die Datenbank (Mehrbenutzerbetrieb,
+  externe Werkzeuge), können Datenbankprüfungen für „kein Selbstbezug“ und
+  „zwei verschiedene Personen“ als Sicherheitsnetz dazukommen. Die Domain
+  bleibt maßgeblich; Wertelisten in der Datenbank würden jeden neuen Wert zur
+  Migration machen.
+- **Abfragen nach Datum in SQL.** Das Teildatum liegt als JSON-Wert vor und
+  wird in der Domain sortiert. Sollen Berichte oder Suchen direkt in der
+  Datenbank nach Datum filtern, eignen sich berechnete Spalten oder Indizes auf
+  dem JSON-Wert; das Speicherformat muss dafür nicht umgebaut werden.
+- **Mehrbenutzerbetrieb und Erreichbarkeit im Netz.** Bevor die Anwendung über
+  `localhost` hinaus erreichbar wird, müssen Anmeldung und Zugriffsrechte
+  stehen (siehe `docs/ARCHITECTURE.md`, „Bewusst offene Architekturfragen“).
+  Die zufällig vergebenen UUIDs erleichtern ein späteres Zusammenführen von
+  Beständen.
+
+## Bereits dokumentierte spätere Erweiterungen
+
+Diese Themen stehen bereits in den Fachdokumenten und werden dort gepflegt:
+
+- `docs/DOMAIN_MODEL.md`, „Bewusst weiterhin offene Fachentscheidungen“:
+  Ereigniskatalog, erweiterte Validierung, Mehrfach-Datensätze (Wohnorte,
+  Berufe, Quellen), Namensvarianten, unscharfe Daten (ca./vor/nach/zwischen),
+  Datenschutz-Export, Merge-Import, feinere Elternschaft, GEDCOM und Medien.
+  Dazu aus dem Abschnitt „Eltern-Kind-Beziehung“: weitere Elternplätze in der
+  Oberfläche sowie Zeitraum, Sicherheitseinschätzung und Quellen je Beziehung.
+- `docs/MVP.md`, „Bewusst weiterhin offene Fachentscheidungen“: zusätzlich
+  archivierte Personen im Baum und eine einstellbare Generationstiefe.
+- `docs/UI_SPEC.md`: Einblenden archivierter Personen, einstellbare
+  Generationstiefe und Medien; in der interaktiven Ansicht Filter, Ein- und
+  Ausklappen von Zweigen sowie eine Suche mit automatischer Zentrierung.
+- `docs/ARCHITECTURE.md`, „Bewusst offene Architekturfragen“:
+  Authentifizierung und Autorisierung, GEDCOM-Export und die Storage-Strategie
+  für Medien.
+- `docs/ROADMAP.md`, „Spätere Pakete“: unter anderem Zugriff im Heimnetz mit
+  Anmeldung.

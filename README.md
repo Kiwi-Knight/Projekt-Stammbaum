@@ -6,6 +6,7 @@ Benutzer und ist nur über `localhost` erreichbar.
 - Arbeitsregeln: [CLAUDE.md](CLAUDE.md)
 - Architektur und Fachmodell: [docs/](docs/)
 - Umsetzungsstand: [docs/ROADMAP.md](docs/ROADMAP.md)
+- Ausblick nach dem MVP: [docs/NACH_MVP.md](docs/NACH_MVP.md)
 
 ## Voraussetzungen
 
