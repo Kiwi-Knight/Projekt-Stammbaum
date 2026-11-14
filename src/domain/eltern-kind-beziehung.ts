@@ -13,8 +13,9 @@
  *   zwei Elternplätze der MVP-Oberfläche sind nur eine Darstellungsgrenze.
  * - Es gibt keine Rollen wie Vater oder Mutter; Geschlecht, Name oder
  *   Darstellung erzeugen oder beschränken keine Beziehung.
- * - Regeln über mehrere Angaben oder Datensätze hinweg (Selbstbezug, Zyklen)
- *   gehören zur Domain-Validierung (docs/ROADMAP.md, P3), nicht zu diesem
+ * - Regeln über mehrere Angaben oder Datensätze hinweg (erfasste Eltern- und
+ *   Kindperson, Selbstbezug, Zyklen) prüft die Domain-Validierung
+ *   (`pruefeElternKindBeziehung` in `validierung.ts`), nicht dieses
  *   Strukturschema.
  */
 

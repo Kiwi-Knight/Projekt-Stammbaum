@@ -70,7 +70,9 @@ Code: `src/domain/person.ts`, `src/domain/eltern-kind-beziehung.ts`,
    beliebig viele Elternbeziehungen, auch mehrere zwischen denselben zwei
    Personen (z. B. biologisch und adoptiert). Offen ist, ob eine weitere
    Beziehung mit gleicher Eltern- und Kindperson **und gleichem Typ**
-   abgelehnt, gewarnt oder zugelassen wird. Relevant für P3 und P7.
+   abgelehnt, gewarnt oder zugelassen wird. Die Domain-Validierung aus P3
+   prüft das nicht; bis zur Entscheidung wird eine solche Beziehung weder
+   abgelehnt noch gewarnt. Relevant für P7.
 
 ### Vorläufige Annahmen (zur Bestätigung)
 
@@ -101,6 +103,58 @@ Code: `src/domain/person.ts`, `src/domain/eltern-kind-beziehung.ts`,
 ### Hinweis (Abgrenzung laut ROADMAP, keine offene Frage)
 
 - Die Schemas prüfen nur die Struktur einzelner Datensätze. Selbstbezug,
-  Zyklen und „zwei verschiedene Personen“ in einer Partnerschaft sind laut
-  ROADMAP Regeln der Domain-Validierung (P3). Eine Beziehung ohne Elternperson
-  lehnt bereits das Schema ab, weil es eine gültige Elternteil-ID verlangt.
+  Zyklen und „zwei verschiedene Personen“ in einer Partnerschaft sind Regeln
+  der Domain-Validierung, umgesetzt in P3 (`src/domain/validierung.ts`). Eine
+  Beziehung ohne Elternperson lehnt bereits das Schema ab, weil es eine
+  gültige Elternteil-ID verlangt.
+
+## Aus P3 – Domain-Validierung
+
+Code: `src/domain/validierung.ts` (blockierende Regeln) und
+`src/domain/warnungen.ts` (Warnungen).
+
+### Offene Fachentscheidungen
+
+1. **Trennung und Partnerschaftsstatus.** Bestätigt ist das Beispiel „Status
+   `bestehend` trotz Scheidungsereignis“; nur dieser Fall wird derzeit
+   gewarnt. Offen ist, ob auch eine **Trennung** dem Status `bestehend`
+   widerspricht – etwa bei einer Ehe, deren Partner getrennt leben, aber
+   nicht geschieden sind. Relevant für P7.
+2. **Duplikat-Warnung bei unbekanntem Geburtsdatum.** Gewarnt wird nur, wenn
+   beide Geburtsangaben bekannt sind und sich überlappen; ein unbekanntes
+   Datum gilt nicht als „überlappende Geburtsangabe“. Zwei Personen gleichen
+   Namens ohne Geburtsdatum lösen also keine Warnung aus. Zu entscheiden ist,
+   ob sie es sollen. Relevant für P6.
+3. **Namensnormalisierung der Duplikat-Warnung.** Gleichgesetzt werden
+   derzeit nur Groß- und Kleinschreibung, Leerraum und gleichwertige
+   Unicode-Schreibweisen (NFKC). **Nicht** gleichgesetzt werden
+   Schreibvarianten wie „ü“/„ue“, „ß“/„ss“, Bindestriche oder Akzente
+   („Müller“ und „Mueller“ gelten als verschieden). Namensvarianten gehören
+   laut DOMAIN_MODEL nicht zum MVP; offen ist, ob die Warnung solche Varianten
+   trotzdem gleichsetzen soll.
+4. **Archivierte Personen in der Validierung.** Die Prüfungen arbeiten mit den
+   Personen, die der Aufrufer übergibt. Offen ist, ob eine neue Beziehung oder
+   Partnerschaft auf eine archivierte Person verweisen darf (P7) und ob
+   archivierte Personen in die Duplikat-Warnung einbezogen werden (P6).
+
+### Vorläufige Annahmen (zur Bestätigung)
+
+- **„Konkrete Person“** heißt: Die Elternperson ist als Person erfasst. Das
+  Gleiche wird für die Kindperson und die beiden Personen einer Partnerschaft
+  geprüft, damit ein Verweis auf eine nicht vorhandene Person eine
+  verständliche Meldung erhält statt eines Datenbankfehlers.
+- **Zyklen** werden über alle Beziehungstypen erkannt, auch `adoptiert` und
+  `sozial`. Mehrere Linien zu denselben Vorfahren (Ahnenschwund) sind kein
+  Zyklus. Der Fehler nennt die kürzeste bestehende Abstammungslinie.
+- **Ändern einer Beziehung:** Eine bestehende Beziehung mit derselben ID gilt
+  als deren bisheriger Stand und bleibt bei der Prüfung unberücksichtigt.
+- **Fehlende Namen** gelten in der Duplikat-Warnung nicht als gleich: Fehlt
+  bei einer der beiden Personen Vor- oder Nachname, wird nicht gewarnt.
+  Verglichen werden nur Vor- und Nachname, nicht der Geburtsname.
+- **Gemeinsame Eltern** heißt: mindestens eine gemeinsame Elternperson,
+  gleich welchen Beziehungstyps. Sie verstärken den Verdacht (Hinweis in der
+  Meldung, Liste `gemeinsameElternIds`), lösen die Warnung aber nicht allein
+  aus.
+- **Lebend-Status:** Gewarnt wird bei `ja` mit bekanntem Sterbedatum (jede
+  Präzision außer `unbekannt`). Sterbe- oder Begräbnisort allein lösen keine
+  Warnung aus.

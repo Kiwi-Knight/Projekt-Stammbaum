@@ -13,8 +13,9 @@
  *   ausschließlich als verknüpfte Lebensereignisse.
  * - Mehrere Partnerschaften zwischen denselben Personen sind erlaubt
  *   (Wiederheirat = zwei Partnerschaften mit je eigener ID).
- * - Dass die beiden Personen verschieden sind, prüft die Domain-Validierung
- *   (docs/ROADMAP.md, P3), nicht dieses Strukturschema.
+ * - Dass die beiden Personen erfasst und verschieden sind, prüft die
+ *   Domain-Validierung (`pruefePartnerschaft` in `validierung.ts`), nicht
+ *   dieses Strukturschema.
  */
 
 import { z } from "zod";

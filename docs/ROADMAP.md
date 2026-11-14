@@ -55,7 +55,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | P0 | Projektgerüst & Werkzeuge | in Arbeit |
 | P1 | Teildatum-Wertobjekt | erledigt |
 | P2 | Domain-Typen & Schemas | erledigt |
-| P3 | Domain-Validierung | offen |
+| P3 | Domain-Validierung | erledigt |
 | P4 | DB-Schema & Migrationen | offen |
 | P5 | Repository-Schicht | offen |
 | P6 | Use-Cases: Personen | offen |
@@ -135,6 +135,9 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Verify:** Unit-Tests je Regel inkl. Zyklus-Erkennung und je Warnung.
 - **Abhängigkeit:** P2.
 - **Doku-Kapitel:** DOMAIN_MODEL (Eltern-Kind-Beziehung, Partnerschaft).
+- **Ergebnis:** `src/domain/validierung.ts` (blockierende Regeln) und
+  `src/domain/warnungen.ts` (Warnungen) mit Tests; offene Punkte in
+  `docs/OFFENE_PUNKTE.md`.
 
 ### P4 — DB-Schema & Migrationen
 - **Inhalt:** Drizzle-Tabellen `person`, `eltern_kind`, `partnerschaft`,
