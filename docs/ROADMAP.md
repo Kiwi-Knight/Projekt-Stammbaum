@@ -54,7 +54,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | --- | --- | --- |
 | P0 | Projektgerüst & Werkzeuge | in Arbeit |
 | P1 | Teildatum-Wertobjekt | erledigt |
-| P2 | Domain-Typen & Schemas | offen |
+| P2 | Domain-Typen & Schemas | erledigt |
 | P3 | Domain-Validierung | offen |
 | P4 | DB-Schema & Migrationen | offen |
 | P5 | Repository-Schicht | offen |
@@ -119,6 +119,10 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   erhält `lebend = unbekannt`.
 - **Abhängigkeit:** P1.
 - **Doku-Kapitel:** DOMAIN_MODEL (Fachliche Konzepte).
+- **Ergebnis:** `src/domain/person.ts`, `src/domain/eltern-kind-beziehung.ts`,
+  `src/domain/partnerschaft.ts`, `src/domain/lebensereignis.ts` und
+  `src/domain/schema-bausteine.ts` mit Tests; offene Punkte in
+  `docs/OFFENE_PUNKTE.md`.
 
 ### P3 — Domain-Validierung
 - **Inhalt:** Regeln als reine Funktionen mit klaren Fehlerobjekten:
