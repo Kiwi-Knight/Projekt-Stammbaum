@@ -34,6 +34,12 @@ describe("Projektgerüst", () => {
     },
   );
 
+  it("liest für db:migrate eine vorhandene .env, ohne sie vorauszusetzen", () => {
+    expect(scripts["db:migrate"]).toBe(
+      "node --env-file-if-exists=.env scripts/db-migrate.mjs",
+    );
+  });
+
   it("veröffentlicht PostgreSQL nur auf 127.0.0.1", () => {
     const portZeilen = lies("compose.yaml")
       .split(/\r?\n/)

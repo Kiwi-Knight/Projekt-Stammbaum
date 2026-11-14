@@ -18,6 +18,8 @@ const DATENBANKCODE = [
   "pg",
   "pg/*",
   "postgres",
+  "@electric-sql/pglite",
+  "@electric-sql/pglite/*",
 ];
 
 /** Erkennt Importe aus anderen Schichten über den Alias `@/` oder relative Pfade. */

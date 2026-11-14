@@ -56,7 +56,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | P1 | Teildatum-Wertobjekt | erledigt |
 | P2 | Domain-Typen & Schemas | erledigt |
 | P3 | Domain-Validierung | erledigt |
-| P4 | DB-Schema & Migrationen | offen |
+| P4 | DB-Schema & Migrationen | in Arbeit |
 | P5 | Repository-Schicht | offen |
 | P6 | Use-Cases: Personen | offen |
 | P7 | Use-Cases: Beziehungen & Ereignisse | offen |
@@ -147,6 +147,18 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Domain-Typen ab.
 - **Abhängigkeit:** P0, P2.
 - **Doku-Kapitel:** ARCHITECTURE (Infrastructure), DOMAIN_MODEL.
+- **Stand:** Umgesetzt: Drizzle-Schema `src/infrastructure/db/schema.ts`,
+  erste versionierte Migration `src/infrastructure/db/migrationen/` und
+  `scripts/db-migrate.mjs` (`npm run db:migrate`, neu `npm run db:generate`).
+  Geprüft: Ein Test leitet aus den Domain-Schemas ab, dass jedes Feld eine
+  passende Spalte hat. Weitere Tests führen die Migration gegen PGlite
+  (PostgreSQL 18.6 als WebAssembly) aus und prüfen Spalten, Fremdschlüssel,
+  eingeschränktes Löschen, Wiederholbarkeit sowie den verlustfreien Weg
+  Domain → Datenbank → Domain samt Teildatum-Präzision; die Fehlerpfade von
+  `db:migrate` sind getestet. **Offen:** Verify „`db:migrate` läuft gegen die
+  lokale PostgreSQL“, weil auf dem Entwicklungsrechner weder Docker noch
+  PostgreSQL installiert ist; danach Status auf „erledigt“ setzen. Annahmen in
+  `docs/OFFENE_PUNKTE.md`.
 
 ### P5 — Repository-Schicht
 - **Inhalt:** Repository-Interfaces (in der Application-Schicht definiert) und

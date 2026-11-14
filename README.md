@@ -21,7 +21,9 @@ Benutzer und ist nur über `localhost` erreichbar.
    `DATABASE_URL` auf die eigene PostgreSQL setzen.
 3. Optional: `npm run db:up` startet PostgreSQL, erreichbar nur über
    `127.0.0.1`.
-4. `npm run dev` starten und <http://localhost:3000> öffnen.
+4. `npm run db:migrate` legt das Datenbankschema an bzw. bringt es auf den
+   aktuellen Stand.
+5. `npm run dev` starten und <http://localhost:3000> öffnen.
 
 ## Befehle
 
@@ -35,7 +37,8 @@ Benutzer und ist nur über `localhost` erreichbar.
 | `npm run lint` | ESLint, prüft auch die Schichtengrenzen |
 | `npm run format` | Formatierung mit Prettier (`npm run format:check` prüft nur) |
 | `npm run db:up` | PostgreSQL per Docker Compose starten |
-| `npm run db:migrate` | Datenbankmigrationen (folgen mit Paket P4) |
+| `npm run db:migrate` | Ausstehende Datenbankmigrationen ausführen (`DATABASE_URL`, auch aus `.env`) |
+| `npm run db:generate` | Neue Migration aus `src/infrastructure/db/schema.ts` erzeugen |
 
 ## Projektstruktur
 
@@ -43,12 +46,33 @@ Benutzer und ist nur über `localhost` erreichbar.
 | --- | --- |
 | `src/domain` | Fachlogik, ohne React und ohne Datenbankcode |
 | `src/application` | Anwendungsfälle und Repository-Schnittstellen |
-| `src/infrastructure` | PostgreSQL, Migrationen, Konfiguration |
+| `src/infrastructure` | PostgreSQL, Migrationen, Konfiguration (Schema und Migrationen unter `src/infrastructure/db`) |
 | `src/app` | Oberfläche und serverseitige Routen (Next.js) |
 | `tests` | Projektweite Prüfungen (localhost-Bindung, Schichtengrenzen) |
 
 Die Schichtengrenzen aus [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) prüft
 `npm run lint`.
+
+## Datenbank und Migrationen
+
+- Das Schema steht in `src/infrastructure/db/schema.ts` (Drizzle ORM). Die
+  versionierten Migrationen in `src/infrastructure/db/migrationen/` erzeugt
+  drizzle-kit; sie werden nicht von Hand geändert.
+- Ablauf bei einer Schemaänderung: `schema.ts` anpassen,
+  `npm run db:generate -- --name <kurzname>` ausführen, das erzeugte SQL
+  prüfen und mit einchecken, danach `npm run db:migrate`.
+- `npm run db:migrate` ist wiederholbar: Bereits ausgeführte Migrationen
+  werden übersprungen, ausstehende laufen gemeinsam in einer Transaktion.
+  Fehler (fehlende oder falsche `DATABASE_URL`, Datenbank nicht erreichbar,
+  Anmeldung fehlgeschlagen) werden verständlich gemeldet, ohne das Passwort
+  anzuzeigen.
+- Die Datenbank sichert Struktur und Verweise (Typen, Pflichtspalten, Primär-
+  und Fremdschlüssel); fachliche Regeln prüft die Domain. Teildaten liegen
+  samt Präzision als JSON (`jsonb`). Datensätze, auf die noch verwiesen wird,
+  lassen sich nicht löschen.
+- `npm test` führt die Migrationen gegen PGlite aus, PostgreSQL 18 als
+  WebAssembly im Arbeitsspeicher. Die Tests brauchen daher weder Docker noch
+  Zugangsdaten.
 
 ## Hinweise
 
@@ -61,3 +85,7 @@ Die Schichtengrenzen aus [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) prüft
 - ESLint bleibt vorerst bei Version 9, weil die Plugins von
   `eslint-config-next` ESLint 10 noch nicht unterstützen. TypeScript bleibt
   aus demselben Grund (typescript-eslint) bei Version 6.0.
+- `npm audit` meldet für `drizzle-kit` eine mittlere Schwachstelle in einer
+  alten esbuild-Version. Sie betrifft den Entwicklungsserver von esbuild, den
+  drizzle-kit nicht startet; drizzle-kit ist ein reines Entwicklungswerkzeug
+  und gelangt nicht in die Anwendung.

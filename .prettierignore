@@ -3,5 +3,8 @@
 # Wird von npm verwaltet.
 package-lock.json
 
+# Von drizzle-kit erzeugte Migrationen (npm run db:generate) bleiben unverändert.
+src/infrastructure/db/migrationen/
+
 # Dokumentation wird nicht automatisch umformatiert.
 *.md

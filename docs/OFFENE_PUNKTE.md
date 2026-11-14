@@ -158,3 +158,40 @@ Code: `src/domain/validierung.ts` (blockierende Regeln) und
 - **Lebend-Status:** Gewarnt wird bei `ja` mit bekanntem Sterbedatum (jede
   Präzision außer `unbekannt`). Sterbe- oder Begräbnisort allein lösen keine
   Warnung aus.
+
+## Aus P4 – DB-Schema & Migrationen
+
+Code: `src/infrastructure/db/schema.ts`, Migrationen in
+`src/infrastructure/db/migrationen/` und `scripts/db-migrate.mjs`.
+
+### Vorläufige Annahmen (zur Bestätigung)
+
+Technische Entscheidungen; nach Bestätigung gehören sie in
+`docs/ARCHITECTURE.md`.
+
+- **Teildatum als JSON (`jsonb`)** in genau der Form des Domain-Werts statt
+  getrennter Spalten für Präzision, Jahr, Monat und Tag. Die Präzision bleibt
+  erhalten, und ein späterer Qualifizierer (ca./vor/nach/zwischen) braucht
+  keine Schema-Migration. Nachteil: Abfragen nach Datum sind in SQL
+  umständlicher; sortiert wird ohnehin in der Domain (P1).
+- **Keine fachlichen Prüfregeln in der Datenbank.** Die Datenbank sichert
+  Typen, Pflichtspalten, Primär- und Fremdschlüssel. Wertelisten, Selbstbezug,
+  Zyklen und „zwei verschiedene Personen“ prüft nur die Domain, weil die
+  Infrastructure laut ARCHITECTURE keine fachlichen Regeln dupliziert; ein
+  neuer Auswahlwert braucht so keine Migration. Folge: Die Repository-Schicht
+  (P5) prüft gelesene Datensätze mit den Domain-Schemas, und geschrieben wird
+  nur über die Use-Cases.
+- **Eingeschränktes Löschen** (`ON DELETE RESTRICT`) für alle Verweise; die
+  Datenbank meldet dann SQLSTATE `23001`. Die Liste der blockierenden
+  Verweise für das geführte Löschen (P6) ermittelt die Anwendung selbst.
+- **Partnerschaft** mit den Spalten `person_1_id` und `person_2_id`; die
+  Reihenfolge hat wie bei `personIds` keine fachliche Bedeutung.
+- **Keine Standardwerte und keine IDs aus der Datenbank.** Standardwerte (z. B.
+  Lebend-Kennzeichen `unbekannt`) setzt die Domain, IDs vergeben die
+  Use-Cases; Export und Import behalten sie unverändert.
+
+### Hinweis
+
+- Die Migrationstests laufen gegen PGlite (PostgreSQL 18.6 als WebAssembly),
+  nicht gegen den Docker-Container. Ob die Integrationstests aus P5 ebenfalls
+  PGlite oder eine laufende PostgreSQL nutzen, wird in P5 entschieden.

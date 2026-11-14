@@ -53,6 +53,11 @@ describe("Schichtengrenzen (docs/ARCHITECTURE.md)", { timeout: 30_000 }, () => {
     ],
     [
       "src/application/beispiel.ts",
+      'import { PGlite } from "@electric-sql/pglite";',
+      "Infrastructure-Schicht",
+    ],
+    [
+      "src/application/beispiel.ts",
       'import { db } from "@/infrastructure/db";',
       "weder von Infrastructure",
     ],
