@@ -31,6 +31,7 @@ import {
 } from "@/domain/person";
 import type { Teildatum } from "@/domain/teildatum";
 
+import journal from "./migrationen/meta/_journal.json";
 import { elternKind, ereignis, partnerschaft, person } from "./schema";
 
 // Die versionierte Migration wird gegen PostgreSQL in WebAssembly (PGlite)
@@ -82,6 +83,21 @@ function musterperson(nummer: number, datum: Teildatum): Person {
 function zeile(partner: Partnerschaft) {
   const { personIds, ...rest } = partner;
   return { ...rest, person1Id: personIds[0], person2Id: personIds[1] };
+}
+
+let letzteLaufnummer = 0;
+
+/** Spaltenwerte mit der technischen Laufnummer (Erfassungsreihenfolge). */
+function mitLaufnummer<T extends object>(werte: T) {
+  letzteLaufnummer += 1;
+  return { ...werte, laufnummer: letzteLaufnummer };
+}
+
+/** Gelesene Zeile ohne Laufnummer, damit das Domain-Schema sie prüfen kann. */
+function ohneLaufnummer(gelesen: Record<string, unknown> | undefined) {
+  return Object.fromEntries(
+    Object.entries(gelesen ?? {}).filter(([feld]) => feld !== "laufnummer"),
+  );
 }
 
 /** SQLSTATE eines fehlgeschlagenen Datenbankzugriffs (auch als Ursache). */
@@ -164,7 +180,7 @@ describe("Migrationen (PostgreSQL)", () => {
     const { rows } = await client.query(
       "select count(*)::int as anzahl from drizzle.__drizzle_migrations",
     );
-    expect(rows).toEqual([{ anzahl: 1 }]);
+    expect(rows).toEqual([{ anzahl: journal.entries.length }]);
   });
 });
 
@@ -179,13 +195,15 @@ describe("Speichern und Lesen mit dem Schema", () => {
     async (_praezision, nummer, datum) => {
       const original = musterperson(nummer, datum);
 
-      await db.insert(person).values(original);
+      await db.insert(person).values(mitLaufnummer(original));
       const [gelesen] = await db
         .select()
         .from(person)
         .where(eq(person.id, original.id));
 
-      expect(personSchema.parse(gelesen)).toStrictEqual(original);
+      expect(personSchema.parse(ohneLaufnummer(gelesen))).toStrictEqual(
+        original,
+      );
     },
   );
 
@@ -211,10 +229,12 @@ describe("Speichern und Lesen mit dem Schema", () => {
       datum: { praezision: "monat", jahr: 1925, monat: 5 },
     };
 
-    await db.insert(person).values([mutter, kind]);
-    await db.insert(elternKind).values(beziehung);
-    await db.insert(partnerschaft).values(zeile(ehe));
-    await db.insert(ereignis).values(heirat);
+    await db
+      .insert(person)
+      .values([mitLaufnummer(mutter), mitLaufnummer(kind)]);
+    await db.insert(elternKind).values(mitLaufnummer(beziehung));
+    await db.insert(partnerschaft).values(mitLaufnummer(zeile(ehe)));
+    await db.insert(ereignis).values(mitLaufnummer(heirat));
 
     const [beziehungGelesen] = await db
       .select()
@@ -229,9 +249,9 @@ describe("Speichern und Lesen mit dem Schema", () => {
       .from(ereignis)
       .where(eq(ereignis.id, heirat.id));
 
-    expect(elternKindBeziehungSchema.parse(beziehungGelesen)).toStrictEqual(
-      beziehung,
-    );
+    expect(
+      elternKindBeziehungSchema.parse(ohneLaufnummer(beziehungGelesen)),
+    ).toStrictEqual(beziehung);
     expect(
       partnerschaftSchema.parse({
         id: eheGelesen?.id,
@@ -240,43 +260,51 @@ describe("Speichern und Lesen mit dem Schema", () => {
         status: eheGelesen?.status,
       }),
     ).toStrictEqual(ehe);
-    expect(lebensereignisSchema.parse(heiratGelesen)).toStrictEqual(heirat);
+    expect(
+      lebensereignisSchema.parse(ohneLaufnummer(heiratGelesen)),
+    ).toStrictEqual(heirat);
   });
 
   it("lehnt Verweise auf nicht vorhandene Datensätze ab", async () => {
     const vorhanden = musterperson(31, { praezision: "unbekannt" });
-    await db.insert(person).values(vorhanden);
+    await db.insert(person).values(mitLaufnummer(vorhanden));
     const fehlt = personId(39);
 
     await expect(
       sqlstate(
-        db.insert(elternKind).values({
-          id: uuid(131),
-          elternteilId: fehlt,
-          kindId: vorhanden.id,
-          typ: "biologisch",
-        }),
+        db.insert(elternKind).values(
+          mitLaufnummer({
+            id: uuid(131),
+            elternteilId: fehlt,
+            kindId: vorhanden.id,
+            typ: "biologisch",
+          }),
+        ),
       ),
     ).resolves.toBe(FREMDSCHLUESSEL_VERLETZT);
     await expect(
       sqlstate(
-        db.insert(partnerschaft).values({
-          id: uuid(231),
-          person1Id: vorhanden.id,
-          person2Id: fehlt,
-          art: "Partnerschaft",
-          status: "unbekannt",
-        }),
+        db.insert(partnerschaft).values(
+          mitLaufnummer({
+            id: uuid(231),
+            person1Id: vorhanden.id,
+            person2Id: fehlt,
+            art: "Partnerschaft",
+            status: "unbekannt",
+          }),
+        ),
       ),
     ).resolves.toBe(FREMDSCHLUESSEL_VERLETZT);
     await expect(
       sqlstate(
-        db.insert(ereignis).values({
-          id: uuid(331),
-          typ: "Trennung",
-          partnerschaftId: uuid(239),
-          datum: { praezision: "unbekannt" },
-        }),
+        db.insert(ereignis).values(
+          mitLaufnummer({
+            id: uuid(331),
+            typ: "Trennung",
+            partnerschaftId: uuid(239),
+            datum: { praezision: "unbekannt" },
+          }),
+        ),
       ),
     ).resolves.toBe(FREMDSCHLUESSEL_VERLETZT);
   });
@@ -285,26 +313,34 @@ describe("Speichern und Lesen mit dem Schema", () => {
     const mutter = musterperson(41, { praezision: "unbekannt" });
     const kind = musterperson(42, { praezision: "unbekannt" });
     const partner = musterperson(43, { praezision: "unbekannt" });
-    await db.insert(person).values([mutter, kind, partner]);
-    await db.insert(elternKind).values({
-      id: uuid(141),
-      elternteilId: mutter.id,
-      kindId: kind.id,
-      typ: "biologisch",
-    });
-    await db.insert(partnerschaft).values({
-      id: uuid(241),
-      person1Id: kind.id,
-      person2Id: partner.id,
-      art: "Ehe",
-      status: "bestehend",
-    });
-    await db.insert(ereignis).values({
-      id: uuid(341),
-      typ: "Heirat",
-      partnerschaftId: uuid(241),
-      datum: { praezision: "jahr", jahr: 1950 },
-    });
+    await db
+      .insert(person)
+      .values([mutter, kind, partner].map((eintrag) => mitLaufnummer(eintrag)));
+    await db.insert(elternKind).values(
+      mitLaufnummer({
+        id: uuid(141),
+        elternteilId: mutter.id,
+        kindId: kind.id,
+        typ: "biologisch",
+      }),
+    );
+    await db.insert(partnerschaft).values(
+      mitLaufnummer({
+        id: uuid(241),
+        person1Id: kind.id,
+        person2Id: partner.id,
+        art: "Ehe",
+        status: "bestehend",
+      }),
+    );
+    await db.insert(ereignis).values(
+      mitLaufnummer({
+        id: uuid(341),
+        typ: "Heirat",
+        partnerschaftId: uuid(241),
+        datum: { praezision: "jahr", jahr: 1950 },
+      }),
+    );
 
     for (const id of [mutter.id, kind.id, partner.id]) {
       await expect(

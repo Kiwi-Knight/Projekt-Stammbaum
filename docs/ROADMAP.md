@@ -57,7 +57,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | P2 | Domain-Typen & Schemas | erledigt |
 | P3 | Domain-Validierung | erledigt |
 | P4 | DB-Schema & Migrationen | in Arbeit |
-| P5 | Repository-Schicht | offen |
+| P5 | Repository-Schicht | erledigt |
 | P6 | Use-Cases: Personen | offen |
 | P7 | Use-Cases: Beziehungen & Ereignisse | offen |
 | P8 | Seed-/Beispieldaten | offen |
@@ -184,6 +184,13 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Doku-Kapitel:** ARCHITECTURE (Application, Infrastructure, Datenhaltung).
 - **Beachten:** Erfassungsreihenfolge undatierter Einträge bereitstellen
   (Hinweis in `docs/OFFENE_PUNKTE.md`).
+- **Ergebnis:** Schnittstellen in `src/application/repositories.ts`,
+  PostgreSQL-Umsetzung in `src/infrastructure/db/repositories.ts` und
+  Migration `0001_erfassungsreihenfolge` (technische Spalte `laufnummer`);
+  Integrationstests gegen PGlite in
+  `src/infrastructure/db/repositories.test.ts`. Listen kommen in
+  Erfassungsreihenfolge; mehrere Zugriffe lassen sich in einer Transaktion
+  bündeln. Offene Punkte und Annahmen in `docs/OFFENE_PUNKTE.md`.
 
 ### P6 — Use-Cases: Personen
 - **Inhalt:** Person anlegen, bearbeiten, suchen, archivieren, wiederherstellen
@@ -199,7 +206,9 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Validierung und Warnungen).
 - **Beachten:** Die offene Fachentscheidung zum Entfernen von Partnerschaften
   und Lebensereignissen (`docs/OFFENE_PUNKTE.md`) betrifft das geführte
-  Löschen.
+  Löschen. Offen sind auch die Regeln der Personensuche;
+  `PersonRepository.suche` setzt sie vorläufig um (`docs/OFFENE_PUNKTE.md`,
+  „Aus P5“).
 
 ### P7 — Use-Cases: Beziehungen & Ereignisse
 - **Inhalt:** Eltern-Kind-Beziehung anlegen/ändern/entfernen; Partnerschaft
@@ -234,6 +243,9 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Abhängigkeit:** P7.
 - **Doku-Kapitel:** MVP (Export/Import, Datenschutz), DOMAIN_MODEL (Gemeinsame
   Datenbasis).
+- **Beachten:** Die Erfassungsreihenfolge muss erhalten bleiben, und ein
+  abgebrochener Import darf nichts hinterlassen (`Repositories.transaktion`);
+  Hinweise in `docs/OFFENE_PUNKTE.md`, „Aus P5“.
 
 ### P10 — API-Routen
 - **Inhalt:** Serverseitige Next.js-Routen, die die Use-Cases aufrufen; Zod-

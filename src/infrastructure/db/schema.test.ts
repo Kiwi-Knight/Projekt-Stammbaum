@@ -50,15 +50,21 @@ function feldEigenschaften(shape: Record<string, z.ZodType>) {
   );
 }
 
+/** Technische Spalte jeder Tabelle ohne Gegenstück in der Domain. */
+const TECHNISCHE_SPALTEN = { laufnummer: { typ: "bigint", pflicht: true } };
+
 describe("Datenbankschema deckt die Domain-Typen ab", () => {
   it.each<[string, PgTable, Record<string, z.ZodType>]>([
     ["person", person, personSchema.shape],
     ["eltern_kind", elternKind, elternKindBeziehungSchema.shape],
     ["ereignis", ereignis, lebensereignisSchema.shape],
   ])(
-    "Tabelle „%s“ hat für jedes Feld der Entität genau eine passende Spalte",
+    "Tabelle „%s“ hat für jedes Feld der Entität genau eine passende Spalte, dazu die Laufnummer",
     (_tabelle, tabelle, shape) => {
-      expect(spaltenEigenschaften(tabelle)).toEqual(feldEigenschaften(shape));
+      expect(spaltenEigenschaften(tabelle)).toEqual({
+        ...feldEigenschaften(shape),
+        ...TECHNISCHE_SPALTEN,
+      });
     },
   );
 
@@ -74,6 +80,7 @@ describe("Datenbankschema deckt die Domain-Typen ab", () => {
       ...feldEigenschaften(uebrigeFelder),
       person1Id: personSpalte,
       person2Id: personSpalte,
+      ...TECHNISCHE_SPALTEN,
     });
   });
 

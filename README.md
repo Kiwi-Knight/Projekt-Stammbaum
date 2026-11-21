@@ -47,7 +47,7 @@ Benutzer und ist nur über `localhost` erreichbar.
 | --- | --- |
 | `src/domain` | Fachlogik, ohne React und ohne Datenbankcode |
 | `src/application` | Anwendungsfälle und Repository-Schnittstellen |
-| `src/infrastructure` | PostgreSQL, Migrationen, Konfiguration (Schema und Migrationen unter `src/infrastructure/db`) |
+| `src/infrastructure` | PostgreSQL-Repositories, Migrationen, Konfiguration (Schema, Repositories und Migrationen unter `src/infrastructure/db`) |
 | `src/app` | Oberfläche und serverseitige Routen (Next.js) |
 | `tests` | Projektweite Prüfungen (localhost-Bindung, Schichtengrenzen) |
 
@@ -71,9 +71,15 @@ Die Schichtengrenzen aus [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) prüft
   und Fremdschlüssel); fachliche Regeln prüft die Domain. Teildaten liegen
   samt Präzision als JSON (`jsonb`). Datensätze, auf die noch verwiesen wird,
   lassen sich nicht löschen.
-- `npm test` führt die Migrationen gegen PGlite aus, PostgreSQL 18 als
-  WebAssembly im Arbeitsspeicher. Die Tests brauchen daher weder Docker noch
-  Zugangsdaten.
+- Gelesen und geschrieben wird über die Repositories
+  (`src/infrastructure/db/repositories.ts`, Schnittstellen in
+  `src/application/repositories.ts`). Sie prüfen jeden Datensatz mit den
+  Domain-Schemas und liefern Listen in Erfassungsreihenfolge (technische
+  Spalte `laufnummer`).
+- `npm test` führt die Migrationen und die Integrationstests der Repositories
+  gegen PGlite aus, PostgreSQL 18 als WebAssembly im Arbeitsspeicher. Die
+  Tests brauchen daher weder Docker noch Zugangsdaten und berühren keine
+  echten Daten.
 
 ## Hinweise
 

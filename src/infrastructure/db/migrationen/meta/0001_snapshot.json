@@ -1,0 +1,414 @@
+{
+  "id": "050a246d-b60b-4b23-ba24-43d13b6f00f9",
+  "prevId": "7747c261-3442-40b0-b5e7-a2dde1734f0f",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.eltern_kind": {
+      "name": "eltern_kind",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "elternteil_id": {
+          "name": "elternteil_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind_id": {
+          "name": "kind_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "typ": {
+          "name": "typ",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "laufnummer": {
+          "name": "laufnummer",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "eltern_kind_elternteil_id_idx": {
+          "name": "eltern_kind_elternteil_id_idx",
+          "columns": [
+            {
+              "expression": "elternteil_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "eltern_kind_kind_id_idx": {
+          "name": "eltern_kind_kind_id_idx",
+          "columns": [
+            {
+              "expression": "kind_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "eltern_kind_elternteil_id_person_id_fk": {
+          "name": "eltern_kind_elternteil_id_person_id_fk",
+          "tableFrom": "eltern_kind",
+          "tableTo": "person",
+          "columnsFrom": [
+            "elternteil_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "eltern_kind_kind_id_person_id_fk": {
+          "name": "eltern_kind_kind_id_person_id_fk",
+          "tableFrom": "eltern_kind",
+          "tableTo": "person",
+          "columnsFrom": [
+            "kind_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.ereignis": {
+      "name": "ereignis",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "typ": {
+          "name": "typ",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "partnerschaft_id": {
+          "name": "partnerschaft_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "datum": {
+          "name": "datum",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "laufnummer": {
+          "name": "laufnummer",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "ereignis_partnerschaft_id_idx": {
+          "name": "ereignis_partnerschaft_id_idx",
+          "columns": [
+            {
+              "expression": "partnerschaft_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "ereignis_partnerschaft_id_partnerschaft_id_fk": {
+          "name": "ereignis_partnerschaft_id_partnerschaft_id_fk",
+          "tableFrom": "ereignis",
+          "tableTo": "partnerschaft",
+          "columnsFrom": [
+            "partnerschaft_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.partnerschaft": {
+      "name": "partnerschaft",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "person_1_id": {
+          "name": "person_1_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "person_2_id": {
+          "name": "person_2_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "art": {
+          "name": "art",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "laufnummer": {
+          "name": "laufnummer",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "partnerschaft_person_1_id_idx": {
+          "name": "partnerschaft_person_1_id_idx",
+          "columns": [
+            {
+              "expression": "person_1_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "partnerschaft_person_2_id_idx": {
+          "name": "partnerschaft_person_2_id_idx",
+          "columns": [
+            {
+              "expression": "person_2_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "partnerschaft_person_1_id_person_id_fk": {
+          "name": "partnerschaft_person_1_id_person_id_fk",
+          "tableFrom": "partnerschaft",
+          "tableTo": "person",
+          "columnsFrom": [
+            "person_1_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "partnerschaft_person_2_id_person_id_fk": {
+          "name": "partnerschaft_person_2_id_person_id_fk",
+          "tableFrom": "partnerschaft",
+          "tableTo": "person",
+          "columnsFrom": [
+            "person_2_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.person": {
+      "name": "person",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "vorname": {
+          "name": "vorname",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nachname": {
+          "name": "nachname",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "geburtsname": {
+          "name": "geburtsname",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "geschlecht": {
+          "name": "geschlecht",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "geburtsdatum": {
+          "name": "geburtsdatum",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "geburtsort": {
+          "name": "geburtsort",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sterbedatum": {
+          "name": "sterbedatum",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sterbeort": {
+          "name": "sterbeort",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "begraebnisort": {
+          "name": "begraebnisort",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "beruf": {
+          "name": "beruf",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notizen": {
+          "name": "notizen",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lebend": {
+          "name": "lebend",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "archiviert": {
+          "name": "archiviert",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "laufnummer": {
+          "name": "laufnummer",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {
+    "public.laufnummer_seq": {
+      "name": "laufnummer_seq",
+      "schema": "public",
+      "increment": "1",
+      "startWith": "1",
+      "minValue": "1",
+      "maxValue": "9223372036854775807",
+      "cache": "1",
+      "cycle": false
+    }
+  },
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

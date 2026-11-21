@@ -40,9 +40,9 @@ sind.
   Erfassung. Die Domain behält dafür die Reihenfolge bei, in der sie die
   Einträge erhält. Das Schema aus P4 speichert aber keine
   Erfassungsreihenfolge: Die IDs sind zufällig, und PostgreSQL liefert ohne
-  Sortierung keine feste Reihenfolge. P5 muss sie deshalb bereitstellen, etwa
-  über eine Laufnummer oder einen Erfassungszeitpunkt, und P9 muss sie über
-  Export und Import erhalten.
+  Sortierung keine feste Reihenfolge. P5 stellt sie deshalb über eine
+  Laufnummer bereit (siehe „Aus P5“), und P9 muss sie über Export und Import
+  erhalten.
 
 ## Aus P1 – Teildatum-Wertobjekt
 
@@ -68,5 +68,94 @@ sind.
 ### Hinweis
 
 - Die Migrationstests laufen gegen PGlite (PostgreSQL 18.6 als WebAssembly),
-  nicht gegen den Docker-Container. Ob die Integrationstests aus P5 ebenfalls
-  PGlite oder eine laufende PostgreSQL nutzen, wird in P5 entschieden.
+  nicht gegen den Docker-Container. Die Integrationstests aus P5 nutzen
+  ebenfalls PGlite (Annahme zur Bestätigung, siehe „Aus P5“).
+
+## Aus P5 – Repository-Schicht
+
+Code: Schnittstellen in `src/application/repositories.ts`, PostgreSQL-Umsetzung
+in `src/infrastructure/db/repositories.ts`, Migration
+`src/infrastructure/db/migrationen/0001_erfassungsreihenfolge.sql`.
+
+### Offene Fachentscheidung
+
+1. **Regeln der Personensuche.** Beschlossen ist nur, dass die Suche auch
+   archivierte Personen findet und sie als archiviert kennzeichnet
+   (`docs/MVP.md`). Wie gesucht wird, legen die Fachdokumente nicht fest.
+   `PersonRepository.suche` setzt vorläufig um:
+   - Durchsucht werden Vor-, Nach- und Geburtsname.
+   - Jedes Wort des Suchbegriffs muss in einem dieser Namen vorkommen, auch
+     als Teil davon; Groß- und Kleinschreibung zählen nicht. „erika muster“
+     findet „Erika Musterfrau“.
+   - Schreibvarianten gelten nicht als gleich: „Mueller“ findet „Müller“
+     nicht, anders als beim Duplikatvergleich.
+   - Ein leerer Suchbegriff liefert alle Personen.
+   - Die Treffer stehen in Erfassungsreihenfolge.
+
+   Zu entscheiden ist, ob Schreibvarianten wie beim Duplikatvergleich als
+   gleich gelten (ä = ae, Akzente, Bindestrich), ob weitere Angaben durchsucht
+   werden (etwa Orte oder Beruf), was ein leerer Suchbegriff liefert und in
+   welcher Reihenfolge die Treffer stehen. Die Reihenfolge hängt mit dem
+   Anzeigenamen zusammen (offene Fachentscheidung „Zusammensetzung des
+   Anzeigenamens“ oben). Relevant ab P6.
+
+### Vorläufige Annahmen (zur Bestätigung)
+
+Technische Entscheidungen; nach Bestätigung gehören sie in
+`docs/ARCHITECTURE.md` (Abschnitt „Datenhaltung“).
+
+- **Erfassungsreihenfolge als Laufnummer.** Jede Tabelle hat die technische
+  Spalte `laufnummer`. Beim Anlegen zieht das Repository den nächsten Wert aus
+  der Sequenz `laufnummer_seq`; die Spalte selbst hat keinen Standardwert, und
+  Aktualisieren ändert sie nicht. Die Repositories liefern alle Listen nach
+  ihr sortiert, die Domain behält diese Reihenfolge bei
+  (`ordneNachTeildatum`). Die Laufnummer gehört nicht zu den Domain-Typen und
+  verlässt die Repositories nicht. Gegen einen Erfassungszeitpunkt spricht,
+  dass gleichzeitig angelegte Einträge (etwa beim Import) dieselbe Zeit tragen
+  können; gegen „höchste Nummer + 1“, dass zwei gleichzeitige Anlagen dieselbe
+  Nummer ziehen könnten.
+- **Prüfen auch beim Schreiben.** Die Repositories prüfen nicht nur gelesene,
+  sondern auch zu schreibende Datensätze mit den Domain-Schemas. So gelangt
+  kein ungültiger Wert in die Datenbank, an dem später jedes Lesen der Liste
+  scheitern würde.
+- **Ergebnisse und Fehler.** „Nicht gefunden“ ist ein Rückgabewert
+  (`undefined` bzw. `false`). Verletzt ein Zugriff die Datenhaltung – ID schon
+  vergeben, Verweis auf einen nicht erfassten Datensatz, Löschen trotz
+  Verweisen, ungültige Angaben, ungültiger gespeicherter Datensatz –, wirft das
+  Repository einen `Speicherfehler` mit Code und verständlicher Meldung.
+- **Transaktionen.** `Repositories.transaktion` führt mehrere Zugriffe ganz
+  oder gar nicht aus. Gebraucht wird das spätestens beim Import (P9), damit ein
+  abgebrochener Import keine halb gefüllte Datenbank hinterlässt.
+- **Suche in der Datenbank.** Die Suche filtert in SQL; Groß- und
+  Kleinschreibung gleicht `lower()` der Datenbank an. Bei Umlauten hängt das
+  von der Locale der Datenbank ab: Mit dem Docker-Image (UTF-8) und mit PGlite
+  (C.UTF-8) gelingt es, bei einer Datenbank mit der Locale „C“ nur für A bis
+  Z. Sollen Schreibvarianten wie beim Duplikatvergleich gelten, gehört der
+  Vergleich in die Domain (`normalisiereName`), und die Suche filtert im
+  Speicher; die Schnittstelle bleibt dieselbe.
+- **Integrationstests gegen PGlite** (PostgreSQL 18.6 als WebAssembly) statt
+  gegen eine laufende PostgreSQL: Sie laufen ohne Docker und Zugangsdaten,
+  deterministisch im Speicher, und können keine echten Daten verändern. Die
+  Repositories nutzen nur Drizzle-Funktionen, die mit beiden Treibern gleich
+  arbeiten; dass sie eine Verbindung über node-postgres annehmen, prüft
+  `npm run typecheck`.
+
+### Hinweise
+
+- **Migration `0001` setzt leere Tabellen voraus.** Die neue Pflichtspalte
+  `laufnummer` hat keinen Standardwert; enthielte eine Tabelle schon Zeilen,
+  bräche die Migration ab. Bisher schreibt nur die Testsuite, und zwar in
+  PGlite im Speicher, und die lokale PostgreSQL wurde noch nicht migriert.
+- **Erfassungsreihenfolge bei Export und Import (P9).** Sie bleibt erhalten,
+  wenn der Export jede Liste in der Reihenfolge der Repositories schreibt und
+  der Import die Einträge in dieser Reihenfolge anlegt. Die Laufnummern selbst
+  gehören nicht ins Austauschformat.
+- **Ändern und Entfernen von Partnerschaften und Lebensereignissen.** Die
+  Repositories bieten für alle vier Entitäten Anlegen, Lesen, Aktualisieren
+  und Löschen. Ob die Anwendungsfälle das Ändern und Entfernen von
+  Partnerschaften und Lebensereignissen anbieten, bleibt offen (gleichnamige
+  offene Fachentscheidung oben).
+- **Verbindung zur Datenbank.** Die Repositories erhalten die
+  Drizzle-Verbindung von außen (`erstelleRepositories`). Eine Verbindung aus
+  `DATABASE_URL` richtet erst das Paket ein, das sie im Betrieb braucht (P8
+  `db:seed` oder P10 API-Routen).

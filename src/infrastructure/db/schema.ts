@@ -25,16 +25,34 @@
  *   {"praezision":"unbekannt"}, nicht NULL.
  * - Löschen ist eingeschränkt (`restrict`), solange Verweise bestehen: kein
  *   Kaskadenlöschen, Verweise werden nie stillschweigend zerstört.
+ * - Einzige technische Spalte ohne Gegenstück in der Domain ist die
+ *   `laufnummer` (siehe `laufnummerFolge`).
  */
 
 import {
+  bigint,
   boolean,
   index,
   jsonb,
+  pgSequence,
   pgTable,
   text,
   uuid,
 } from "drizzle-orm/pg-core";
+
+/**
+ * Erfassungsreihenfolge: Jede Zeile trägt eine `laufnummer`, die das
+ * Repository beim Anlegen aus dieser Sequenz zieht. Die Spalte hat keinen
+ * Standardwert, Aktualisieren ändert sie nicht. Die Repositories liefern
+ * Listen nach ihr sortiert, damit undatierte Einträge in der Reihenfolge ihrer
+ * Erfassung erscheinen (docs/DOMAIN_MODEL.md, „Sortierung gemischter
+ * Präzision“). Sie gehört nicht zu den Domain-Typen; maßgeblich ist nur die
+ * Reihenfolge innerhalb einer Tabelle, nicht der Wert.
+ */
+export const laufnummerFolge = pgSequence("laufnummer_seq");
+
+/** Spalte für die Erfassungsreihenfolge, in jeder Tabelle die letzte. */
+const laufnummer = () => bigint("laufnummer", { mode: "number" }).notNull();
 
 export const person = pgTable("person", {
   id: uuid("id").primaryKey(),
@@ -51,6 +69,7 @@ export const person = pgTable("person", {
   notizen: text("notizen"),
   lebend: text("lebend").notNull(),
   archiviert: boolean("archiviert").notNull(),
+  laufnummer: laufnummer(),
 });
 
 export const elternKind = pgTable(
@@ -64,6 +83,7 @@ export const elternKind = pgTable(
       .notNull()
       .references(() => person.id, { onDelete: "restrict" }),
     typ: text("typ").notNull(),
+    laufnummer: laufnummer(),
   },
   (tabelle) => [
     index("eltern_kind_elternteil_id_idx").on(tabelle.elternteilId),
@@ -83,6 +103,7 @@ export const partnerschaft = pgTable(
       .references(() => person.id, { onDelete: "restrict" }),
     art: text("art").notNull(),
     status: text("status").notNull(),
+    laufnummer: laufnummer(),
   },
   (tabelle) => [
     index("partnerschaft_person_1_id_idx").on(tabelle.person1Id),
@@ -100,6 +121,7 @@ export const ereignis = pgTable(
       .notNull()
       .references(() => partnerschaft.id, { onDelete: "restrict" }),
     datum: jsonb("datum").notNull(),
+    laufnummer: laufnummer(),
   },
   (tabelle) => [
     index("ereignis_partnerschaft_id_idx").on(tabelle.partnerschaftId),
