@@ -60,7 +60,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | P5 | Repository-Schicht | erledigt |
 | P6 | Use-Cases: Personen | erledigt |
 | P7 | Use-Cases: Beziehungen & Ereignisse | erledigt |
-| P8 | Seed-/Beispieldaten | offen |
+| P8 | Seed-/Beispieldaten | erledigt |
 | P9 | Voll-Backup Export/Import (JSON) | offen |
 | P10 | API-Routen | offen |
 | P11 | UI: Personenverwaltung | offen |
@@ -282,6 +282,28 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Verify:** Seed läuft idempotent und erzeugt einen kleinen Beispielstammbaum.
 - **Abhängigkeit:** P7.
 - **Doku-Kapitel:** MVP, CLAUDE (Arbeitsregeln, Daten/Datenschutz).
+- **Ergebnis:** Beispielstammbaum in `src/application/beispielstammbaum.ts`
+  (`legeBeispielstammbaumAn`): 12 erfundene Personen (eine archiviert),
+  15 Eltern-Kind-Beziehungen, 5 Partnerschaften und 5 Lebensereignisse mit
+  festen IDs (Präfix `5eed`), angelegt über die Anwendungsfälle in einer
+  Transaktion und ohne Warnungen. Er enthält alle Datumspräzisionen,
+  Lebend-Kennzeichen und Arten von Beziehung, Partnerschaft und Ereignis,
+  eine Wiederheirat, eine Adoption in der Familie (ein Kind mit drei
+  Elternbeziehungen, über zwei Wege mit den Großeltern verbunden) und eine
+  archivierte Person mit Beziehungen. Script `npm run db:seed`
+  (`scripts/db-seed.ts`, läuft über `tsx`) mit der Verbindung aus
+  `DATABASE_URL` in `src/infrastructure/db/verbindung.ts`. Idempotent: Ein
+  weiterer Lauf ändert nichts; enthält die Datenbank andere Daten oder den
+  Beispielstammbaum nur teilweise, wird nichts geschrieben (Exit-Code 1).
+  Tests: `tests/beispielstammbaum.test.ts` (PGlite),
+  `src/infrastructure/db/verbindung.test.ts` und `tests/db-seed.test.ts`
+  (Fehlerpfade des Scripts). Am 28.11.2026 gegen die lokale PostgreSQL
+  (Docker) in einer eigenen, danach gelöschten Prüfdatenbank geprüft:
+  Migration, erster Lauf legt an, zweiter Lauf ändert nichts, ein teilweise
+  vorhandener Beispielstammbaum wird abgelehnt. Neue Abhängigkeit `tsx`
+  (Entwicklung): führt das TypeScript-Script samt Pfad-Alias `@/` aus und lag
+  in derselben Version schon über drizzle-kit vor. Eine Annahme und ein
+  technischer Punkt zur Entscheidung in `docs/OFFENE_PUNKTE.md`.
 
 ### P9 — Voll-Backup Export/Import (JSON)
 - **Inhalt:** Export als vollständiges Backup in ein eigenes, versioniertes

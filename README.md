@@ -28,7 +28,9 @@ Benutzer und ist nur über `localhost` erreichbar.
    nur über `127.0.0.1`, und wartet, bis die Datenbank bereit ist.
 4. `npm run db:migrate` legt das Datenbankschema an bzw. bringt es auf den
    aktuellen Stand.
-5. `npm run dev` starten und <http://localhost:3000> öffnen.
+5. Optional: `npm run db:seed` schreibt einen kleinen, erfundenen
+   Beispielstammbaum in eine leere Datenbank (siehe „Beispieldaten“).
+6. `npm run dev` starten und <http://localhost:3000> öffnen.
 
 ## Befehle
 
@@ -44,6 +46,7 @@ Benutzer und ist nur über `localhost` erreichbar.
 | `npm run db:up` | PostgreSQL per Docker Compose starten |
 | `npm run db:migrate` | Ausstehende Datenbankmigrationen ausführen (`DATABASE_URL`, auch aus `.env`) |
 | `npm run db:generate` | Neue Migration aus `src/infrastructure/db/schema.ts` erzeugen |
+| `npm run db:seed` | Beispielstammbaum in eine leere Datenbank schreiben (`DATABASE_URL`, auch aus `.env`) |
 
 ## Projektstruktur
 
@@ -89,6 +92,30 @@ Die Schichtengrenzen aus [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) prüft
   ersten Start mit leerem Volume. Soll das Passwort danach wechseln, muss es
   zusätzlich in der Datenbank geändert oder das Volume neu angelegt werden;
   dabei gehen alle Daten darin verloren.
+
+## Beispieldaten
+
+- `npm run db:seed` schreibt einen kleinen Beispielstammbaum für Entwicklung
+  und Tests: 12 erfundene Personen über vier Generationen mit
+  Eltern-Kind-Beziehungen, Partnerschaften und Lebensereignissen. Namen und
+  Orte sind Platzhalter („Mustermann“, „Beispieldorf“); reale Personendaten
+  gehören nicht in Beispieldaten.
+- Die Daten stehen in `src/application/beispielstammbaum.ts` und werden über
+  die Anwendungsfälle angelegt, also mit derselben Prüfung wie jede Eingabe.
+  IDs und Angaben sind fest; jeder Lauf in eine leere Datenbank ergibt
+  denselben Bestand.
+- Der Befehl ist wiederholbar: Ist der Beispielstammbaum schon vorhanden,
+  ändert er nichts. Enthält die Datenbank andere Daten oder den
+  Beispielstammbaum nur teilweise, schreibt er nichts und meldet das
+  (Exit-Code 1). Alles wird in einer Transaktion geschrieben, ganz oder gar
+  nicht.
+- Voraussetzung ist ein migriertes Schema (`npm run db:migrate`); sonst weist
+  die Meldung darauf hin. Fehler zur Verbindung werden wie bei
+  `npm run db:migrate` gemeldet, ohne das Passwort anzuzeigen.
+- Das Script `scripts/db-seed.ts` ist TypeScript und läuft über `tsx`
+  (`node --import tsx`), damit es die Anwendungsfälle samt Pfad-Alias `@/`
+  nutzen kann. Die Verbindung aus `DATABASE_URL` stellt
+  `src/infrastructure/db/verbindung.ts` her.
 
 ## Hinweise
 
