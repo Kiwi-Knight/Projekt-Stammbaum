@@ -302,8 +302,14 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Migration, erster Lauf legt an, zweiter Lauf ändert nichts, ein teilweise
   vorhandener Beispielstammbaum wird abgelehnt. Neue Abhängigkeit `tsx`
   (Entwicklung): führt das TypeScript-Script samt Pfad-Alias `@/` aus und lag
-  in derselben Version schon über drizzle-kit vor. Eine Annahme und ein
-  technischer Punkt zur Entscheidung in `docs/OFFENE_PUNKTE.md`.
+  in derselben Version schon über drizzle-kit vor.
+- **Nachtrag (28.11.2026):** Entschieden: `db:seed` schreibt wie umgesetzt nur
+  in eine leere Datenbank (ARCHITECTURE, „Datenschutz, Portabilität und
+  spätere Erweiterung“). Die parallelen Lesezugriffe der Anwendungsfälle
+  erzeugen in einer Transaktion mit node-postgres eine Deprecation-Warnung von
+  `pg`, sichtbar bei `npm run db:seed`; die Repositories sollen diese Zugriffe
+  künftig selbst einreihen (ARCHITECTURE, Datenhaltung), umgesetzt als
+  Nachtrag zu P5 vor P9.
 
 ### P9 — Voll-Backup Export/Import (JSON)
 - **Inhalt:** Export als vollständiges Backup in ein eigenes, versioniertes
@@ -319,7 +325,12 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Beachten:** Die Erfassungsreihenfolge muss erhalten bleiben (jede Liste in
   der Reihenfolge der Repositories exportieren und so wieder anlegen), und ein
   abgebrochener Import darf nichts hinterlassen (`Repositories.transaktion`);
-  siehe ARCHITECTURE, Datenhaltung.
+  siehe ARCHITECTURE, Datenhaltung. **Zuerst** den Nachtrag zu P5 umsetzen:
+  Innerhalb einer Transaktion reihen die Repositories ihre Zugriffe selbst ein,
+  damit auch parallele Lesezugriffe der Anwendungsfälle nur nacheinander auf
+  die gemeinsame Verbindung gehen (ARCHITECTURE, Datenhaltung, „Zugriffe in
+  einer Transaktion“); danach zeigt `npm run db:seed` keine
+  Deprecation-Warnung von `pg` mehr. Entschieden am 28.11.2026.
 
 ### P10 — API-Routen
 - **Inhalt:** Serverseitige Next.js-Routen, die die Use-Cases aufrufen; Zod-

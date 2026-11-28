@@ -83,6 +83,13 @@ Datenschutzregeln halten.
   erfolgt nur in eine leere Datenbank. Als Austauschformat dient ein eigenes,
   versioniertes JSON-Format mit stabilen IDs; Datenschutz-Export, Merge-Import
   und GEDCOM sind spätere Erweiterungen.
+- Beispieldaten (`npm run db:seed`) sind erfunden und deterministisch und
+  werden über die Anwendungsfälle angelegt. Wie der Import schreibt der
+  Befehl nur in eine leere Datenbank, damit sich Beispieldaten nicht mit
+  eigenen Angaben mischen. Ist der Beispielstammbaum bereits vollständig
+  vorhanden, ändert ein weiterer Lauf nichts; enthält die Datenbank andere
+  Daten oder ihn nur teilweise, wird nichts geschrieben und nichts ergänzt
+  (entschieden am 28.11.2026).
 - Medien werden hinter einer Storage-Schnittstelle gekapselt. Eine
   Medienverwaltung ist nicht Teil des MVP.
 - Eine spätere Mehrbenutzerfähigkeit wird durch die Trennung von Domain, UI
@@ -139,6 +146,14 @@ Diese technischen Festlegungen gelten für das Datenbankschema
   ungültige Angaben oder ein ungültiger gespeicherter Datensatz), meldet das
   Repository einen `Speicherfehler` mit Code und verständlicher Meldung.
   `Repositories.transaktion` führt mehrere Zugriffe ganz oder gar nicht aus.
+- **Zugriffe in einer Transaktion:** Innerhalb von `Repositories.transaktion`
+  teilen sich alle Zugriffe eine Verbindung. Die Repositories reihen diese
+  Zugriffe deshalb selbst ein; Anwendungsfälle dürfen auch in einer
+  Transaktion parallel lesen (`Promise.all`) und bleiben dafür unverändert.
+  Hintergrund: node-postgres reiht gleichzeitige Abfragen auf einer
+  Verbindung bis `pg` 8 noch selbst ein, meldet das aber als veraltet und
+  entfernt es mit `pg` 9. Entschieden am 28.11.2026; umgesetzt wird es als
+  Nachtrag zu P5 vor P9 (`docs/ROADMAP.md`).
 - **Personensuche:** Der Namensvergleich ist eine Domain-Regel (dieselbe
   Normalisierung wie beim Duplikatvergleich). Das Repository filtert deshalb im
   Speicher statt in SQL; für den lokalen Einzelbenutzer-Bestand genügt das.
