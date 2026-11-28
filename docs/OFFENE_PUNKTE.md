@@ -61,8 +61,9 @@ Regeln.
 
 - **Migration `0001` setzt leere Tabellen voraus.** Die neue Pflichtspalte
   `laufnummer` hat keinen Standardwert; enthielte eine Tabelle schon Zeilen,
-  bräche die Migration ab. Bisher schreibt nur die Testsuite, und zwar in
-  PGlite im Speicher, und die lokale PostgreSQL wurde noch nicht migriert.
+  bräche die Migration ab. Die lokale PostgreSQL wurde am 28.11.2026 zum
+  ersten Mal migriert, mit leeren Tabellen; `0001` lief dabei fehlerfrei.
+  Eine Datenbank, die schon Daten vor `0001` enthält, gibt es damit nicht.
 - **Verbindung zur Datenbank.** Die Repositories erhalten die
   Drizzle-Verbindung von außen (`erstelleRepositories`). Eine Verbindung aus
   `DATABASE_URL` richtet erst das Paket ein, das sie im Betrieb braucht (P8

@@ -18,10 +18,14 @@ Benutzer und ist nur über `localhost` erreichbar.
 ## Einrichtung
 
 1. `npm install`
-2. `.env.example` nach `.env` kopieren und das Passwort anpassen. Ohne Docker
-   `DATABASE_URL` auf die eigene PostgreSQL setzen.
-3. Optional: `npm run db:up` startet PostgreSQL, erreichbar nur über
-   `127.0.0.1`.
+2. `.env.example` nach `.env` kopieren und das Passwort anpassen. Es steht
+   zweimal in der Datei, in `DATABASE_URL` und in `POSTGRES_PASSWORD`, und
+   muss an beiden Stellen gleich sein. Nur Buchstaben und Ziffern verwenden,
+   denn Zeichen wie `@`, `:` oder `/` machen die `DATABASE_URL` ungültig.
+   Ohne Docker `DATABASE_URL` auf die eigene PostgreSQL setzen.
+3. Optional: Docker Desktop starten und warten, bis die Engine läuft
+   („Engine running“). Dann startet `npm run db:up` PostgreSQL, erreichbar
+   nur über `127.0.0.1`, und wartet, bis die Datenbank bereit ist.
 4. `npm run db:migrate` legt das Datenbankschema an bzw. bringt es auf den
    aktuellen Stand.
 5. `npm run dev` starten und <http://localhost:3000> öffnen.
@@ -80,6 +84,11 @@ Die Schichtengrenzen aus [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) prüft
   gegen PGlite aus, PostgreSQL 18 als WebAssembly im Arbeitsspeicher. Die
   Tests brauchen daher weder Docker noch Zugangsdaten und berühren keine
   echten Daten.
+- Die Docker-Datenbank liegt im Volume `db-daten` (in Docker
+  `stammbaum_db-daten`). PostgreSQL übernimmt `POSTGRES_PASSWORD` nur beim
+  ersten Start mit leerem Volume. Soll das Passwort danach wechseln, muss es
+  zusätzlich in der Datenbank geändert oder das Volume neu angelegt werden;
+  dabei gehen alle Daten darin verloren.
 
 ## Hinweise
 

@@ -52,11 +52,11 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 
 | ID | Paket | Status |
 | --- | --- | --- |
-| P0 | Projektgerüst & Werkzeuge | in Arbeit |
+| P0 | Projektgerüst & Werkzeuge | erledigt |
 | P1 | Teildatum-Wertobjekt | erledigt |
 | P2 | Domain-Typen & Schemas | erledigt |
 | P3 | Domain-Validierung | erledigt |
-| P4 | DB-Schema & Migrationen | in Arbeit |
+| P4 | DB-Schema & Migrationen | erledigt |
 | P5 | Repository-Schicht | erledigt |
 | P6 | Use-Cases: Personen | erledigt |
 | P7 | Use-Cases: Beziehungen & Ereignisse | erledigt |
@@ -84,10 +84,11 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Stand:** Umgesetzt und geprüft: `npm run dev` und `npm start` lauschen
   nur auf localhost und sind aus dem Netzwerk nicht erreichbar; `npm test`,
   `npm run lint`, `npm run typecheck` und `npm run build` sind grün. Die
-  Schichtengrenzen prüft ESLint. **Offen:** Verify „`docker compose up` bringt
-  PostgreSQL hoch“, weil Docker auf dem Entwicklungsrechner noch nicht
-  installiert ist; danach Status auf „erledigt“ setzen. `db:migrate` ist bis
-  P4 ein Platzhalter (`scripts/db-migrate.mjs`). TypeScript bleibt bei 6.0
+  Schichtengrenzen prüft ESLint. Am 28.11.2026 mit Docker Desktop geprüft:
+  `npm run db:up` (`docker compose up -d --wait`) startet PostgreSQL 18, nur
+  an `127.0.0.1` veröffentlicht, und meldet den Container als bereit.
+  `db:migrate` war bis P4 ein Platzhalter (`scripts/db-migrate.mjs`).
+  TypeScript bleibt bei 6.0
   und ESLint bei 9, weil typescript-eslint bzw. die Plugins von
   `eslint-config-next` die neueren Versionen noch nicht unterstützen.
 
@@ -168,11 +169,12 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   (PostgreSQL 18.6 als WebAssembly) aus und prüfen Spalten, Fremdschlüssel,
   eingeschränktes Löschen, Wiederholbarkeit sowie den verlustfreien Weg
   Domain → Datenbank → Domain samt Teildatum-Präzision; die Fehlerpfade von
-  `db:migrate` sind getestet. **Offen:** Verify „`db:migrate` läuft gegen die
-  lokale PostgreSQL“, weil auf dem Entwicklungsrechner weder Docker noch
-  PostgreSQL installiert ist; danach Status auf „erledigt“ setzen. Die
-  technischen Festlegungen sind bestätigt und stehen in `docs/ARCHITECTURE.md`
-  (Abschnitt „Datenhaltung“).
+  `db:migrate` sind getestet. Am 28.11.2026 gegen die lokale PostgreSQL
+  (Docker) geprüft: Der erste Lauf von `npm run db:migrate` führt
+  `0000_grundschema` und `0001_erfassungsreihenfolge` aus, ein zweiter Lauf
+  überspringt beide; in der Datenbank sind beide genau einmal eingetragen.
+  Die technischen Festlegungen sind bestätigt und stehen in
+  `docs/ARCHITECTURE.md` (Abschnitt „Datenhaltung“).
 
 ### P5 — Repository-Schicht
 - **Inhalt:** Repository-Interfaces (in der Application-Schicht definiert) und
