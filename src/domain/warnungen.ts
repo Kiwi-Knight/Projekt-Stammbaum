@@ -13,10 +13,11 @@
  */
 
 import type { ElternKindBeziehung } from "./eltern-kind-beziehung";
-import type {
-  Lebensereignis,
-  LebensereignisId,
-  LebensereignisTyp,
+import {
+  beschreibeLebensereignis,
+  type Lebensereignis,
+  type LebensereignisId,
+  type LebensereignisTyp,
 } from "./lebensereignis";
 import type {
   Partnerschaft,
@@ -60,6 +61,17 @@ export type Warnung =
       readonly meldung: string;
       /** Die archivierten Personen, auf die verwiesen wird. */
       readonly personIds: readonly PersonId[];
+    }
+  | {
+      readonly code: "person-einer-partnerschaft-ausgetauscht";
+      readonly meldung: string;
+      readonly partnerschaftId: PartnerschaftId;
+      /** Bisher beteiligte Personen, die nicht mehr beteiligt sind. */
+      readonly bisherigePersonIds: readonly PersonId[];
+      /** Neu beteiligte Personen. */
+      readonly neuePersonIds: readonly PersonId[];
+      /** Die Ereignisse, die nun zum geänderten Paar gehören. */
+      readonly ereignisIds: readonly LebensereignisId[];
     };
 
 export type WarnungCode = Warnung["code"];
@@ -175,6 +187,28 @@ export function warnungenZurPartnerschaft(
   return [
     ...statusWiderspruch(partnerschaft, bestand.lebensereignisse),
     ...archivierteBeteiligte(partnerschaft, bestand.archiviertePersonIds),
+  ];
+}
+
+/**
+ * Warnungen zu einer geänderten Partnerschaft: die von
+ * `warnungenZurPartnerschaft` und zusätzlich ein Hinweis, wenn bei einer
+ * Partnerschaft mit Lebensereignissen eine der beiden Personen ausgetauscht
+ * wurde. Die Ereignisse gehören dann zum geänderten Paar; so fällt auf, wenn
+ * eigentlich eine neue Partnerschaft gemeint war. Ein bloßes Vertauschen der
+ * Reihenfolge ist kein Austausch.
+ *
+ * `bisherig` ist der gespeicherte Stand, `geaendert` der neue Stand derselben
+ * Partnerschaft (gleiche ID).
+ */
+export function warnungenZurPartnerschaftsaenderung(
+  bisherig: Partnerschaft,
+  geaendert: Partnerschaft,
+  bestand: PartnerschaftWarnbestand,
+): Warnung[] {
+  return [
+    ...personAusgetauscht(bisherig, geaendert, bestand.lebensereignisse),
+    ...warnungenZurPartnerschaft(geaendert, bestand),
   ];
 }
 
@@ -374,7 +408,7 @@ function statusWiderspruch(
       code: "partnerschaftsstatus-widerspricht-ereignis",
       meldung:
         `Der Status „bestehend“ widerspricht ${einzahl ? "dem erfassten Ereignis" : "den erfassten Ereignissen"} ` +
-        `${aufzaehlen(widersprechende.map(ereignisText))}. Bitte prüfen; der Status wird nicht automatisch geändert.`,
+        `${aufzaehlen(widersprechende.map(beschreibeLebensereignis))}. Bitte prüfen; der Status wird nicht automatisch geändert.`,
       partnerschaftId: partnerschaft.id,
       ereignisIds: widersprechende.map((ereignis) => ereignis.id),
     },
@@ -399,6 +433,46 @@ function widersprichtBestehend(
     case "Heirat":
       return false;
   }
+}
+
+/**
+ * Eine oder beide Personen einer Partnerschaft mit Lebensereignissen wurden
+ * ausgetauscht. Verglichen werden die Personen ohne Reihenfolge.
+ */
+function personAusgetauscht(
+  bisherig: Partnerschaft,
+  geaendert: Partnerschaft,
+  lebensereignisse: readonly Lebensereignis[],
+): Warnung[] {
+  const bisherige = new Set(bisherig.personIds);
+  const neue = new Set(geaendert.personIds);
+  const bisherigePersonIds = [...bisherige].filter((id) => !neue.has(id));
+  const neuePersonIds = [...neue].filter((id) => !bisherige.has(id));
+  const ereignisse = lebensereignisse.filter(
+    (ereignis) => ereignis.partnerschaftId === geaendert.id,
+  );
+  if (
+    ereignisse.length === 0 ||
+    (bisherigePersonIds.length === 0 && neuePersonIds.length === 0)
+  ) {
+    return [];
+  }
+  const beide = Math.max(bisherigePersonIds.length, neuePersonIds.length) > 1;
+  const einzahl = ereignisse.length === 1;
+  return [
+    {
+      code: "person-einer-partnerschaft-ausgetauscht",
+      meldung:
+        `${beide ? "Beide Personen der Partnerschaft wurden" : "Eine Person der Partnerschaft wurde"} ausgetauscht. ` +
+        `${einzahl ? "Das erfasste Ereignis" : "Die erfassten Ereignisse"} ${aufzaehlen(ereignisse.map(beschreibeLebensereignis))} ` +
+        `${einzahl ? "gehört" : "gehören"} nun zum geänderten Paar. ` +
+        "Bitte prüfen, ob stattdessen eine neue Partnerschaft gemeint war; es wird nichts automatisch geändert.",
+      partnerschaftId: geaendert.id,
+      bisherigePersonIds,
+      neuePersonIds,
+      ereignisIds: ereignisse.map((ereignis) => ereignis.id),
+    },
+  ];
 }
 
 function archivierteBeteiligte(
@@ -475,14 +549,6 @@ function duplikatMeldung(
       " Die vorhandene Person ist archiviert und lässt sich wiederherstellen.";
   }
   return `${meldung} Bitte prüfen; es wird nichts automatisch zusammengeführt.`;
-}
-
-function ereignisText(ereignis: Lebensereignis): string {
-  const datum =
-    ereignis.datum.praezision === "unbekannt"
-      ? "Datum unbekannt"
-      : formatiereTeildatum(ereignis.datum);
-  return `${ereignis.typ} (${datum})`;
 }
 
 /** Verbindet Texte zu „a“, „a und b“ bzw. „a, b und c“. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  aenderePartnerschaft,
   erstellePartnerschaft,
   neuePartnerschaftSchema,
   PARTNERSCHAFT_ART_STANDARD,
@@ -8,6 +9,7 @@ import {
   PARTNERSCHAFT_STATUS,
   PARTNERSCHAFT_STATUS_STANDARD,
   type Partnerschaft,
+  partnerschaftAenderungSchema,
   type PartnerschaftArt,
   partnerschaftIdSchema,
   partnerschaftSchema,
@@ -237,6 +239,59 @@ describe("neue Partnerschaft", () => {
     "lehnt %s mit verständlicher Meldung ab",
     (_fall, eingabe, pfad, meldung) => {
       const ergebnis = neuePartnerschaftSchema.safeParse(eingabe);
+
+      expect(ergebnis.success).toBe(false);
+      expect(ergebnis.error?.issues).toEqual([
+        expect.objectContaining({ path: pfad, message: meldung }),
+      ]);
+    },
+  );
+});
+
+describe("partnerschaftAenderungSchema und aenderePartnerschaft", () => {
+  it("ändert nur die angegebenen Angaben; die ID bleibt", () => {
+    const aenderung = partnerschaftAenderungSchema.parse({
+      personIds: [PERSON_A, PERSON_C],
+      status: "beendet",
+    });
+
+    expect(aenderePartnerschaft(PARTNERSCHAFT, aenderung)).toStrictEqual({
+      ...PARTNERSCHAFT,
+      personIds: [PERSON_A, PERSON_C],
+      status: "beendet",
+    });
+    expect(aenderePartnerschaft(PARTNERSCHAFT, {})).toStrictEqual(
+      PARTNERSCHAFT,
+    );
+    expect(
+      aenderePartnerschaft(PARTNERSCHAFT, { art: undefined }),
+    ).toStrictEqual(PARTNERSCHAFT);
+  });
+
+  it.each<[string, unknown, (string | number)[], string]>([
+    [
+      "ein Datum (lebt nur im Lebensereignis)",
+      { datum: { praezision: "jahr", jahr: 1950 } },
+      [],
+      "Für die Änderung einer Partnerschaft nicht vorgesehene Angabe(n): datum.",
+    ],
+    [
+      "eine geänderte ID",
+      { id: PARTNERSCHAFT_ID },
+      [],
+      "Für die Änderung einer Partnerschaft nicht vorgesehene Angabe(n): id.",
+    ],
+    [
+      "nur eine Person",
+      { personIds: [PERSON_B] },
+      ["personIds"],
+      MELDUNG_PERSONEN,
+    ],
+    ["eine nicht vorgesehene Art", { art: "Verlobung" }, ["art"], MELDUNG_ART],
+  ])(
+    "lehnt %s mit verständlicher Meldung ab",
+    (_fall, eingabe, pfad, meldung) => {
+      const ergebnis = partnerschaftAenderungSchema.safeParse(eingabe);
 
       expect(ergebnis.success).toBe(false);
       expect(ergebnis.error?.issues).toEqual([

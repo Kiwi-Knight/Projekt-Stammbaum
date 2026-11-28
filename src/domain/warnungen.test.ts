@@ -30,6 +30,7 @@ import {
   type PersonPruefbestand,
   warnungenZurElternKindBeziehung,
   warnungenZurPartnerschaft,
+  warnungenZurPartnerschaftsaenderung,
   warnungenZurPerson,
 } from "./warnungen";
 
@@ -747,5 +748,120 @@ describe("warnungenZurPartnerschaft", () => {
         "verweis-auf-archivierte-person",
       ]);
     });
+  });
+});
+
+describe("warnungenZurPartnerschaftsaenderung – Person einer Partnerschaft ausgetauscht", () => {
+  const PARTNERSCHAFT_ID = partnerschaftIdSchema().parse(uuid(201));
+  const MORITZ = personId(5);
+  const LEA = personId(6);
+  const BISHERIG: Partnerschaft = {
+    id: PARTNERSCHAFT_ID,
+    personIds: [ERIKA.id, MAX.id],
+    art: "Ehe",
+    status: "beendet",
+  };
+  const HEIRAT: Lebensereignis = {
+    id: lebensereignisIdSchema().parse(uuid(301)),
+    typ: "Heirat",
+    partnerschaftId: PARTNERSCHAFT_ID,
+    datum: { praezision: "jahr", jahr: 1970 },
+  };
+  const SCHEIDUNG: Lebensereignis = {
+    ...HEIRAT,
+    id: lebensereignisIdSchema().parse(uuid(302)),
+    typ: "Scheidung",
+    datum: { praezision: "unbekannt" },
+  };
+  const ANDERE_PARTNERSCHAFT: Lebensereignis = {
+    ...HEIRAT,
+    id: lebensereignisIdSchema().parse(uuid(303)),
+    partnerschaftId: partnerschaftIdSchema().parse(uuid(202)),
+  };
+  const HINWEIS =
+    "Bitte prüfen, ob stattdessen eine neue Partnerschaft gemeint war; es wird nichts automatisch geändert.";
+
+  function bestand(...lebensereignisse: Lebensereignis[]) {
+    return { lebensereignisse, archiviertePersonIds: new Set<PersonId>() };
+  }
+
+  function mitPersonen(erste: PersonId, zweite: PersonId): Partnerschaft {
+    return { ...BISHERIG, personIds: [erste, zweite] };
+  }
+
+  it("warnt, wenn bei einer Partnerschaft mit Ereignissen eine Person ausgetauscht wird", () => {
+    expect(
+      warnungenZurPartnerschaftsaenderung(
+        BISHERIG,
+        mitPersonen(ERIKA.id, MORITZ),
+        bestand(HEIRAT, ANDERE_PARTNERSCHAFT),
+      ),
+    ).toEqual([
+      {
+        code: "person-einer-partnerschaft-ausgetauscht",
+        meldung: `Eine Person der Partnerschaft wurde ausgetauscht. Das erfasste Ereignis Heirat (1970) gehört nun zum geänderten Paar. ${HINWEIS}`,
+        partnerschaftId: PARTNERSCHAFT_ID,
+        bisherigePersonIds: [MAX.id],
+        neuePersonIds: [MORITZ],
+        ereignisIds: [HEIRAT.id],
+      },
+    ]);
+  });
+
+  it("nennt beide ausgetauschten Personen und alle Ereignisse", () => {
+    expect(
+      warnungenZurPartnerschaftsaenderung(
+        BISHERIG,
+        mitPersonen(LEA, MORITZ),
+        bestand(HEIRAT, SCHEIDUNG),
+      ),
+    ).toEqual([
+      {
+        code: "person-einer-partnerschaft-ausgetauscht",
+        meldung: `Beide Personen der Partnerschaft wurden ausgetauscht. Die erfassten Ereignisse Heirat (1970) und Scheidung (Datum unbekannt) gehören nun zum geänderten Paar. ${HINWEIS}`,
+        partnerschaftId: PARTNERSCHAFT_ID,
+        bisherigePersonIds: [ERIKA.id, MAX.id],
+        neuePersonIds: [LEA, MORITZ],
+        ereignisIds: [HEIRAT.id, SCHEIDUNG.id],
+      },
+    ]);
+  });
+
+  it("warnt nicht beim bloßen Vertauschen der Reihenfolge", () => {
+    expect(
+      warnungenZurPartnerschaftsaenderung(
+        BISHERIG,
+        mitPersonen(MAX.id, ERIKA.id),
+        bestand(HEIRAT),
+      ),
+    ).toEqual([]);
+  });
+
+  it("warnt nicht ohne Ereignisse an dieser Partnerschaft", () => {
+    expect(
+      warnungenZurPartnerschaftsaenderung(
+        BISHERIG,
+        mitPersonen(ERIKA.id, MORITZ),
+        bestand(ANDERE_PARTNERSCHAFT),
+      ),
+    ).toEqual([]);
+  });
+
+  it("liefert zusätzlich die Warnungen zum geänderten Stand", () => {
+    const geaendert: Partnerschaft = {
+      ...mitPersonen(ERIKA.id, MORITZ),
+      status: "bestehend",
+    };
+
+    expect(
+      warnungenZurPartnerschaftsaenderung(BISHERIG, geaendert, {
+        lebensereignisse: [HEIRAT, SCHEIDUNG],
+        archiviertePersonIds: new Set([MORITZ]),
+      }).map((warnung) => warnung.code),
+    ).toEqual([
+      "person-einer-partnerschaft-ausgetauscht",
+      "partnerschaftsstatus-widerspricht-ereignis",
+      "verweis-auf-archivierte-person",
+    ]);
   });
 });

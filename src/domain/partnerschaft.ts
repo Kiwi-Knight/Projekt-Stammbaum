@@ -24,6 +24,7 @@ import { z } from "zod";
 
 import { type PersonId, personIdSchema } from "./person";
 import {
+  angegebeneAngaben,
   auswahlSchema,
   feldFehler,
   idSchema,
@@ -131,5 +132,48 @@ export function erstellePartnerschaft(
     personIds: [erste, zweite],
     art: daten.art ?? PARTNERSCHAFT_ART_STANDARD,
     status: daten.status ?? PARTNERSCHAFT_STATUS_STANDARD,
+  };
+}
+
+/**
+ * Änderungen an einer Partnerschaft: die beiden Personen, Art und Status.
+ * Jede Angabe ist optional; die ID lässt sich nicht ändern, und Datumsangaben
+ * gibt es nur an den Lebensereignissen.
+ */
+export type PartnerschaftAenderung = Partial<Omit<Partnerschaft, "id">>;
+
+/**
+ * Schema für Änderungen an einer Partnerschaft. Was fehlt, bleibt unverändert
+ * (`aenderePartnerschaft`); werden die Personen geändert, sind beide
+ * anzugeben. Eine ID oder ein Datum ist nicht vorgesehen und wird abgelehnt.
+ */
+export const partnerschaftAenderungSchema = z
+  .strictObject(
+    {
+      personIds: personenPaarSchema(),
+      art: auswahlSchema(PARTNERSCHAFT_ARTEN, "Art"),
+      status: auswahlSchema(PARTNERSCHAFT_STATUS, "Status"),
+    },
+    { error: objektFehler("die Änderung einer Partnerschaft") },
+  )
+  .partial() satisfies z.ZodType<PartnerschaftAenderung>;
+
+/**
+ * Wendet Änderungen auf eine Partnerschaft an: Angegebene Angaben ersetzen die
+ * bisherigen, nicht angegebene bleiben unverändert. Die ID bleibt erhalten und
+ * damit auch die Zuordnung der Lebensereignisse.
+ *
+ * Erwartet geprüfte Angaben, z. B. aus `partnerschaftAenderungSchema`. Ob die
+ * geänderte Partnerschaft gültig ist, prüft `pruefePartnerschaft`; ob eine
+ * Person ausgetauscht wurde, meldet `warnungenZurPartnerschaftsaenderung`.
+ */
+export function aenderePartnerschaft(
+  partnerschaft: Partnerschaft,
+  aenderung: PartnerschaftAenderung,
+): Partnerschaft {
+  return {
+    ...partnerschaft,
+    ...angegebeneAngaben(aenderung),
+    id: partnerschaft.id,
   };
 }

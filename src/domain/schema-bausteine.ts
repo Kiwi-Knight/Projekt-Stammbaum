@@ -118,6 +118,16 @@ export function wahrheitswertSchema(bezeichnung: string) {
 }
 
 /**
+ * Die tatsächlich angegebenen Angaben einer Änderung: Einträge mit dem Wert
+ * `undefined` entfallen, damit sie beim Übernehmen nichts überschreiben.
+ */
+export function angegebeneAngaben<T extends object>(aenderung: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(aenderung).filter(([, wert]) => wert !== undefined),
+  ) as Partial<T>;
+}
+
+/**
  * Meldungen für das Objekt einer Entität. Unbekannte Felder werden abgelehnt
  * statt verworfen, damit keine Angabe stillschweigend verloren geht.
  */

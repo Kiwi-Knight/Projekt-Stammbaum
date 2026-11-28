@@ -59,7 +59,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | P4 | DB-Schema & Migrationen | in Arbeit |
 | P5 | Repository-Schicht | erledigt |
 | P6 | Use-Cases: Personen | erledigt |
-| P7 | Use-Cases: Beziehungen & Ereignisse | offen |
+| P7 | Use-Cases: Beziehungen & Ereignisse | erledigt |
 | P8 | Seed-/Beispieldaten | offen |
 | P9 | Voll-Backup Export/Import (JSON) | offen |
 | P10 | API-Routen | offen |
@@ -246,6 +246,17 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Beachten:** Entschieden am 28.11.2026. Die Datenbank bleibt bei
   `ON DELETE RESTRICT`: Der Anwendungsfall entfernt erst die Ereignisse, dann
   die Partnerschaft, in einer Transaktion (ARCHITECTURE, Datenhaltung).
+- **Ergebnis:** Anwendungsfälle in `src/application/eltern-kind-beziehungen.ts`
+  (`erstelleElternKindVerwaltung`), `src/application/partnerschaften.ts`
+  (`erstellePartnerschaftsverwaltung`) und
+  `src/application/lebensereignisse.ts` (`erstelleEreignisverwaltung`), je mit
+  anlegen, ändern und entfernen; neue gemeinsame Fehler `regel-verletzt` und
+  `bestaetigung-erforderlich`. Domain: Teiländerungen für Beziehung,
+  Partnerschaft und Lebensereignis (Zuordnung des Ereignisses fest), neues
+  Lebensereignis und die Warnung „Person einer Partnerschaft ausgetauscht“
+  (`warnungenZurPartnerschaftsaenderung`). Use-Case-Tests gegen PGlite in
+  `tests/beziehungen-und-ereignisse.test.ts`. Zwei offene Fachfragen und
+  Annahmen zur Bestätigung in `docs/OFFENE_PUNKTE.md`.
 
 ### P8 — Seed-/Beispieldaten
 - **Inhalt:** Deterministische, nicht-reale Beispieldaten über die Use-Cases;

@@ -6,13 +6,17 @@
  *
  * - Anwendungsfälle nehmen Eingaben ungeprüft entgegen, etwa aus einer API,
  *   und prüfen sie mit den Domain-Schemas.
- * - Erwartbare Fehler (ungültige Eingabe, nicht gefunden, blockiertes
- *   Löschen) sind Ergebnisse mit verständlicher Meldung, keine Ausnahmen.
+ * - Erwartbare Fehler (ungültige Eingabe, nicht gefunden, verletzte
+ *   Fachregel, blockiertes Löschen) sind Ergebnisse mit verständlicher
+ *   Meldung, keine Ausnahmen.
  *   Unerwartete Fehler – Datenbank nicht erreichbar, beschädigte gespeicherte
  *   Daten (`Speicherfehler`) – werden weitergereicht.
  */
 
 import type { z } from "zod";
+
+import type { PersonId } from "@/domain/person";
+import type { Validierungsfehler } from "@/domain/validierung";
 
 import type { Repositories } from "./repositories";
 
@@ -50,6 +54,18 @@ export type Anwendungsfehler =
 export type Ergebnis<T, F = Anwendungsfehler> =
   | { readonly ok: true; readonly wert: T }
   | { readonly ok: false; readonly fehler: F };
+
+/**
+ * Eine blockierende Fachregel verbietet das Speichern (docs/DOMAIN_MODEL.md,
+ * „Blockierende Regeln“), z. B. Selbstbezug oder ein Kreis in der Abstammung.
+ */
+export interface RegelVerletzt {
+  readonly code: "regel-verletzt";
+  /** Einleitung und die Meldungen aller Verstöße. */
+  readonly meldung: string;
+  /** Die einzelnen Verstöße mit Code und betroffenen Personen. */
+  readonly verstoesse: readonly Validierungsfehler[];
+}
 
 export function erfolg<T>(wert: T): { readonly ok: true; readonly wert: T } {
   return { ok: true, wert };
@@ -111,4 +127,49 @@ export function pruefeEingabe<S extends z.ZodType>(
     ].join(" "),
     eingabefehler,
   });
+}
+
+/** Der Fehler „nicht-gefunden“, z. B. „… Es ist keine Partnerschaft mit der ID … erfasst.“ */
+export function nichtErfasst(
+  einleitung: string,
+  gegenstand: string,
+  id: string,
+): { readonly ok: false; readonly fehler: Anwendungsfehler } {
+  return fehlschlag({
+    code: "nicht-gefunden",
+    meldung: `${einleitung} Es ist ${gegenstand} mit der ID ${id} erfasst.`,
+  });
+}
+
+/** Der Fehler „regel-verletzt“ mit den Meldungen aller Verstöße. */
+export function regelVerletzt(
+  einleitung: string,
+  verstoesse: readonly Validierungsfehler[],
+): { readonly ok: false; readonly fehler: RegelVerletzt } {
+  return fehlschlag({
+    code: "regel-verletzt",
+    meldung: [einleitung, ...verstoesse.map((fehler) => fehler.meldung)].join(
+      " ",
+    ),
+    verstoesse,
+  });
+}
+
+/** Erfasste und archivierte Personen, für Validierung und Warnungen. */
+export interface Personenbestand {
+  /** IDs aller erfassten Personen einschließlich der archivierten. */
+  readonly personIds: ReadonlySet<PersonId>;
+  readonly archiviertePersonIds: ReadonlySet<PersonId>;
+}
+
+export async function ladePersonenbestand(
+  repositories: Repositories,
+): Promise<Personenbestand> {
+  const personen = await repositories.personen.alle();
+  return {
+    personIds: new Set(personen.map((person) => person.id)),
+    archiviertePersonIds: new Set(
+      personen.filter((person) => person.archiviert).map((person) => person.id),
+    ),
+  };
 }

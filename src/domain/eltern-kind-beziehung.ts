@@ -24,7 +24,12 @@
 import { z } from "zod";
 
 import { type PersonId, personIdSchema } from "./person";
-import { auswahlSchema, idSchema, objektFehler } from "./schema-bausteine";
+import {
+  angegebeneAngaben,
+  auswahlSchema,
+  idSchema,
+  objektFehler,
+} from "./schema-bausteine";
 
 /**
  * Art der Beziehung. `adoptiert` deckt die rechtliche, `sozial` die soziale
@@ -108,4 +113,42 @@ export function erstelleElternKindBeziehung(
     kindId: daten.kindId,
     typ: daten.typ ?? ELTERN_KIND_TYP_STANDARD,
   };
+}
+
+/**
+ * Änderungen an einer Eltern-Kind-Beziehung: Eltern- und Kindperson sowie der
+ * Typ. Jede Angabe ist optional; die ID lässt sich nicht ändern.
+ */
+export type ElternKindBeziehungAenderung = Partial<
+  Omit<ElternKindBeziehung, "id">
+>;
+
+/**
+ * Schema für Änderungen an einer Eltern-Kind-Beziehung. Was fehlt, bleibt
+ * unverändert (`aendereElternKindBeziehung`); eine ID ist nicht vorgesehen und
+ * wird abgelehnt.
+ */
+export const elternKindBeziehungAenderungSchema = z
+  .strictObject(
+    {
+      elternteilId: personIdSchema("Elternteil-ID"),
+      kindId: personIdSchema("Kind-ID"),
+      typ: auswahlSchema(ELTERN_KIND_TYPEN, "Typ"),
+    },
+    { error: objektFehler("die Änderung einer Eltern-Kind-Beziehung") },
+  )
+  .partial() satisfies z.ZodType<ElternKindBeziehungAenderung>;
+
+/**
+ * Wendet Änderungen auf eine Beziehung an: Angegebene Angaben ersetzen die
+ * bisherigen, nicht angegebene bleiben unverändert; die ID bleibt erhalten.
+ *
+ * Erwartet geprüfte Angaben, z. B. aus `elternKindBeziehungAenderungSchema`.
+ * Ob die geänderte Beziehung gültig ist, prüft `pruefeElternKindBeziehung`.
+ */
+export function aendereElternKindBeziehung(
+  beziehung: ElternKindBeziehung,
+  aenderung: ElternKindBeziehungAenderung,
+): ElternKindBeziehung {
+  return { ...beziehung, ...angegebeneAngaben(aenderung), id: beziehung.id };
 }

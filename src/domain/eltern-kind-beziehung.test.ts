@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  aendereElternKindBeziehung,
   ELTERN_KIND_TYP_STANDARD,
   ELTERN_KIND_TYPEN,
   type ElternKindBeziehung,
+  elternKindBeziehungAenderungSchema,
   elternKindBeziehungIdSchema,
   elternKindBeziehungSchema,
   erstelleElternKindBeziehung,
@@ -169,6 +171,55 @@ describe("neue Eltern-Kind-Beziehung", () => {
     "lehnt %s mit verständlicher Meldung ab",
     (_fall, eingabe, pfad, meldung) => {
       const ergebnis = neueElternKindBeziehungSchema.safeParse(eingabe);
+
+      expect(ergebnis.success).toBe(false);
+      expect(ergebnis.error?.issues).toEqual([
+        expect.objectContaining({ path: pfad, message: meldung }),
+      ]);
+    },
+  );
+});
+
+describe("elternKindBeziehungAenderungSchema und aendereElternKindBeziehung", () => {
+  const ANDERE_PERSON = personIdSchema().parse(
+    "00000000-0000-4000-8000-000000000004",
+  );
+
+  it("ändert nur die angegebenen Angaben; die ID bleibt", () => {
+    const aenderung = elternKindBeziehungAenderungSchema.parse({
+      elternteilId: ANDERE_PERSON,
+      typ: "adoptiert",
+    });
+
+    expect(aendereElternKindBeziehung(BEZIEHUNG, aenderung)).toStrictEqual({
+      ...BEZIEHUNG,
+      elternteilId: ANDERE_PERSON,
+      typ: "adoptiert",
+    });
+    expect(aendereElternKindBeziehung(BEZIEHUNG, {})).toStrictEqual(BEZIEHUNG);
+    expect(
+      aendereElternKindBeziehung(BEZIEHUNG, { typ: undefined }),
+    ).toStrictEqual(BEZIEHUNG);
+  });
+
+  it.each<[string, unknown, (string | number)[], string]>([
+    [
+      "eine geänderte ID",
+      { id: "00000000-0000-4000-8000-000000000109" },
+      [],
+      "Für die Änderung einer Eltern-Kind-Beziehung nicht vorgesehene Angabe(n): id.",
+    ],
+    ["einen nicht vorgesehenen Typ", { typ: "leiblich" }, ["typ"], MELDUNG_TYP],
+    [
+      "eine geleerte Kindperson",
+      { kindId: null },
+      ["kindId"],
+      uuidMeldung("Kind-ID"),
+    ],
+  ])(
+    "lehnt %s mit verständlicher Meldung ab",
+    (_fall, eingabe, pfad, meldung) => {
+      const ergebnis = elternKindBeziehungAenderungSchema.safeParse(eingabe);
 
       expect(ergebnis.success).toBe(false);
       expect(ergebnis.error?.issues).toEqual([
