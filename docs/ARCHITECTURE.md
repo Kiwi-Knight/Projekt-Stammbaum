@@ -152,8 +152,8 @@ Diese technischen Festlegungen gelten für das Datenbankschema
   Transaktion parallel lesen (`Promise.all`) und bleiben dafür unverändert.
   Hintergrund: node-postgres reiht gleichzeitige Abfragen auf einer
   Verbindung bis `pg` 8 noch selbst ein, meldet das aber als veraltet und
-  entfernt es mit `pg` 9. Entschieden am 28.11.2026; umgesetzt wird es als
-  Nachtrag zu P5 vor P9 (`docs/ROADMAP.md`).
+  entfernt es mit `pg` 9. Entschieden am 28.11.2026 und als Nachtrag zu P5
+  mit P9 umgesetzt (`docs/ROADMAP.md`).
 - **Personensuche:** Der Namensvergleich ist eine Domain-Regel (dieselbe
   Normalisierung wie beim Duplikatvergleich). Das Repository filtert deshalb im
   Speicher statt in SQL; für den lokalen Einzelbenutzer-Bestand genügt das.

@@ -101,10 +101,27 @@ export interface Repositories {
    * übergebenen Repositories werden gemeinsam übernommen. Wirft `arbeit` einen
    * Fehler, wird keine von ihnen übernommen, und der Fehler wird
    * weitergereicht.
+   *
+   * `arbeit` greift nur über die übergebenen Repositories zu. Sie darf Zugriffe
+   * auch parallel anstoßen (`Promise.all`); die Repositories führen sie in der
+   * Reihenfolge des Aufrufs nacheinander aus. Eine Transaktion innerhalb einer
+   * Transaktion gilt dabei als ein Zugriff.
    */
   transaktion<T>(
     arbeit: (repositories: Repositories) => Promise<T>,
+    optionen?: Transaktionsoptionen,
   ): Promise<T>;
+}
+
+export interface Transaktionsoptionen {
+  /**
+   * Nur lesen, und zwar einen einheitlichen Stand: Alle Zugriffe sehen die
+   * Daten so, wie sie zu Beginn der Transaktion gespeichert waren, auch wenn
+   * zugleich anderswo gespeichert wird. Schreibzugriffe scheitern. Gedacht für
+   * Lesevorgänge über mehrere Listen, etwa den Export. Innerhalb einer
+   * laufenden Transaktion bleibt es bei deren Art.
+   */
+  readonly nurLesend?: boolean;
 }
 
 export type SpeicherfehlerCode =

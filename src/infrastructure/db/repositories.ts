@@ -20,6 +20,11 @@
  *   `suchePersonen`, weil der Namensvergleich fachlich ist.
  * - Läuft mit jedem Drizzle-Treiber für PostgreSQL (node-postgres im Betrieb,
  *   PGlite in den Tests) und innerhalb von Transaktionen.
+ * - In einer Transaktion teilen sich alle Zugriffe eine Verbindung. Die
+ *   Repositories reihen ihre Zugriffe dort deshalb selbst ein: Auch parallel
+ *   angestoßene Zugriffe gehen nacheinander, in der Reihenfolge ihres Aufrufs,
+ *   an die Verbindung (docs/ARCHITECTURE.md, „Zugriffe in einer
+ *   Transaktion“).
  */
 
 import { asc, eq, getTableColumns, or, type SQL, sql } from "drizzle-orm";
@@ -28,6 +33,7 @@ import type {
   PgDatabase,
   PgQueryResultHKT,
   PgTable,
+  PgTransactionConfig,
 } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 
@@ -62,14 +68,86 @@ export type Datenbank = PgDatabase<PgQueryResultHKT>;
 
 /** Die Repositories über der angegebenen Verbindung. */
 export function erstelleRepositories(db: Datenbank): Repositories {
+  // Außerhalb einer Transaktion verteilt der Treiber die Zugriffe selbst
+  // (node-postgres über seinen Pool); sie laufen sofort.
+  return repositoriesUeber(db, (zugriff) => zugriff());
+}
+
+/**
+ * Nur lesend auf einem einheitlichen Stand: „repeatable read“ hält den Stand
+ * vom ersten Zugriff an fest.
+ */
+const NUR_LESEND: PgTransactionConfig = {
+  isolationLevel: "repeatable read",
+  accessMode: "read only",
+};
+
+/** Die Repositories über `db`; jeder Zugriff läuft über `einreihen`. */
+function repositoriesUeber(db: Datenbank, einreihen: Einreihen): Repositories {
   return {
-    personen: personRepository(db),
-    elternKindBeziehungen: elternKindBeziehungRepository(db),
-    partnerschaften: partnerschaftRepository(db),
-    lebensereignisse: lebensereignisRepository(db),
-    transaktion: (arbeit) =>
-      db.transaction((tx) => arbeit(erstelleRepositories(tx))),
+    personen: eingereiht(personRepository(db), einreihen),
+    elternKindBeziehungen: eingereiht(
+      elternKindBeziehungRepository(db),
+      einreihen,
+    ),
+    partnerschaften: eingereiht(partnerschaftRepository(db), einreihen),
+    lebensereignisse: eingereiht(lebensereignisRepository(db), einreihen),
+    // Eine verschachtelte Transaktion ist ein einziger Zugriff der äußeren:
+    // Bis sie endet, wartet der Rest der äußeren Reihe. Ihre eigenen Zugriffe
+    // reiht sie in einer neuen Reihe ein. Die Optionen gelten nur für eine
+    // neue Transaktion; eine verschachtelte behält die Art der äußeren.
+    transaktion: (arbeit, optionen) =>
+      einreihen(() =>
+        db.transaction(
+          (tx) => arbeit(repositoriesUeber(tx, erstelleReihe())),
+          optionen?.nurLesend ? NUR_LESEND : undefined,
+        ),
+      ),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Einreihen der Zugriffe
+// ---------------------------------------------------------------------------
+
+/** Führt einen Zugriff aus, sofort oder nach den zuvor eingereihten. */
+type Einreihen = <T>(zugriff: () => Promise<T>) => Promise<T>;
+
+/**
+ * Eine Reihe: Jeder Zugriff beginnt erst, wenn der zuvor eingereihte beendet
+ * ist, gleich ob erfolgreich oder gescheitert.
+ */
+function erstelleReihe(): Einreihen {
+  let ende: Promise<unknown> = Promise.resolve();
+  return (zugriff) => {
+    const ergebnis = ende.then(zugriff);
+    ende = ergebnis.catch(() => undefined);
+    return ergebnis;
+  };
+}
+
+/**
+ * Das Repository, dessen Zugriffe über `einreihen` laufen. Ein Zugriff ruft
+ * deshalb nie einen anderen Zugriff desselben Repositories auf, sondern die
+ * Bausteine aus `gemeinsameZugriffe`; sonst wartete er auf sich selbst.
+ */
+function eingereiht<R extends object>(repository: R, einreihen: Einreihen): R {
+  return Object.fromEntries(
+    Object.entries(repository).map(([name, zugriff]: [string, unknown]) => [
+      name,
+      typeof zugriff === "function"
+        ? (...argumente: unknown[]) =>
+            einreihen(
+              () =>
+                Reflect.apply(
+                  zugriff,
+                  repository,
+                  argumente,
+                ) as Promise<unknown>,
+            )
+        : zugriff,
+    ]),
+  ) as R;
 }
 
 // ---------------------------------------------------------------------------

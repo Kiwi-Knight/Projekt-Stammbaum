@@ -38,6 +38,7 @@ import type { Warnung } from "@/domain/warnungen";
 
 import {
   type Anwendungsumgebung,
+  type BestandNichtLeer,
   erfolg,
   type Ergebnis,
   fehlschlag,
@@ -350,15 +351,6 @@ export interface Beispielstammbaum {
   readonly meldung: string;
   /** Warnungen der Anwendungsfälle beim Anlegen; leer, wenn es keine gibt. */
   readonly warnungen: readonly Warnung[];
-}
-
-/**
- * Die Datenbank enthält andere Daten oder den Beispielstammbaum nur
- * teilweise. Es wurde nichts geändert.
- */
-export interface BestandNichtLeer {
-  readonly code: "bestand-nicht-leer";
-  readonly meldung: string;
 }
 
 /**

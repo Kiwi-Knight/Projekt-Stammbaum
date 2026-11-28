@@ -1,17 +1,19 @@
 import { fileURLToPath } from "node:url";
 
-import { PGlite } from "@electric-sql/pglite";
+import { PGlite, type Transaction } from "@electric-sql/pglite";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import {
   afterAll,
+  afterEach,
   beforeAll,
   beforeEach,
   describe,
   expect,
   expectTypeOf,
   it,
+  vi,
 } from "vitest";
 
 import {
@@ -726,6 +728,133 @@ describe("Transaktionen", () => {
     ).rejects.toThrow("Abbruch durch den Test");
 
     await expect(personen.alle()).resolves.toEqual([]);
+  });
+
+  it("liest auf Wunsch nur und lässt dann keine Änderung zu", async () => {
+    await personen.legeAn(mutter);
+
+    await expect(
+      repositories.transaktion((tx) => tx.personen.alle(), {
+        nurLesend: true,
+      }),
+    ).resolves.toEqual([mutter]);
+    // SQLSTATE read_only_sql_transaction: Die Datenbank lehnt das Schreiben ab.
+    await expect(
+      repositories.transaktion((tx) => tx.personen.legeAn(kind), {
+        nurLesend: true,
+      }),
+    ).rejects.toMatchObject({ cause: { code: "25006" } });
+
+    expect(ids(await personen.alle())).toEqual(ids([mutter]));
+  });
+});
+
+describe("Zugriffe in einer Transaktion", () => {
+  const mutter = musterperson(1, { vorname: "Erika" });
+  const kind = musterperson(2, { vorname: "Lea" });
+
+  /**
+   * Beobachtet die Abfragen an die Verbindung jeder Transaktion: wie viele es
+   * sind und wie viele höchstens gleichzeitig laufen. Gleichzeitige Abfragen
+   * auf einer Verbindung reiht node-postgres zwar noch selbst ein, meldet das
+   * aber als veraltet (docs/ARCHITECTURE.md, „Zugriffe in einer
+   * Transaktion“).
+   */
+  function beobachteTransaktionen() {
+    const beobachtung = { abfragen: 0, gleichzeitig: 0, hoechstens: 0 };
+    const beobachtet = (tx: Transaction): Transaction =>
+      new Proxy(tx, {
+        get(ziel, name) {
+          if (name === "query") {
+            return async (...argumente: Parameters<Transaction["query"]>) => {
+              beobachtung.abfragen += 1;
+              beobachtung.gleichzeitig += 1;
+              beobachtung.hoechstens = Math.max(
+                beobachtung.hoechstens,
+                beobachtung.gleichzeitig,
+              );
+              try {
+                return await ziel.query(...argumente);
+              } finally {
+                beobachtung.gleichzeitig -= 1;
+              }
+            };
+          }
+          const wert: unknown = Reflect.get(ziel, name, ziel);
+          return typeof wert === "function" ? wert.bind(ziel) : wert;
+        },
+      });
+    const transaktion = client.transaction.bind(client);
+    vi.spyOn(client, "transaction").mockImplementation((arbeit) =>
+      transaktion((tx) => arbeit(beobachtet(tx))),
+    );
+    return beobachtung;
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("reiht parallele Lesezugriffe nacheinander ein", async () => {
+    await personen.legeAn(mutter);
+    const beobachtung = beobachteTransaktionen();
+
+    const ergebnis = await repositories.transaktion((tx) =>
+      Promise.all([
+        tx.personen.alle(),
+        tx.personen.finde(mutter.id),
+        tx.personen.suche("Erika"),
+        tx.elternKindBeziehungen.zuPerson(mutter.id),
+        tx.partnerschaften.alle(),
+        tx.lebensereignisse.alle(),
+      ]),
+    );
+
+    expect(ergebnis).toEqual([[mutter], mutter, [mutter], [], [], []]);
+    expect(beobachtung.abfragen).toBeGreaterThanOrEqual(6);
+    expect(beobachtung.hoechstens).toBe(1);
+  });
+
+  it("führt Zugriffe in der Reihenfolge ihres Aufrufs aus, auch Schreibzugriffe und verschachtelte Transaktionen", async () => {
+    const beobachtung = beobachteTransaktionen();
+
+    const [, , [innen], danach] = await repositories.transaktion((tx) =>
+      Promise.all([
+        tx.personen.legeAn(mutter),
+        tx.personen.legeAn(kind),
+        tx.transaktion((verschachtelt) =>
+          Promise.all([
+            verschachtelt.personen.alle(),
+            verschachtelt.personen.setzeArchiviert(kind.id, true),
+          ]),
+        ),
+        tx.personen.alle(),
+      ]),
+    );
+
+    expect(ids(innen)).toEqual(ids([mutter, kind]));
+    expect(danach.map((person) => person.archiviert)).toEqual([false, true]);
+    expect(beobachtung.hoechstens).toBe(1);
+    expect(ids(await personen.alle())).toEqual(ids([mutter, kind]));
+  });
+
+  it("setzt die Reihe nach einem gescheiterten Zugriff fort", async () => {
+    const ungueltig = { ...mutter, lebend: "vielleicht" } as unknown as Person;
+
+    const ergebnisse = await repositories.transaktion((tx) =>
+      Promise.allSettled([
+        tx.personen.legeAn(ungueltig),
+        tx.personen.legeAn(mutter),
+        tx.personen.alle(),
+      ]),
+    );
+
+    expect(ergebnisse.map((ergebnis) => ergebnis.status)).toEqual([
+      "rejected",
+      "fulfilled",
+      "fulfilled",
+    ]);
+    expect(ids(await personen.alle())).toEqual(ids([mutter]));
   });
 });
 

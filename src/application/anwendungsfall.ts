@@ -41,14 +41,27 @@ export interface Eingabefehler {
   readonly meldung: string;
 }
 
+/** Ungültige Angaben, mit einer Meldung je Angabe. */
+export interface UngueltigeEingabe {
+  readonly code: "ungueltige-eingabe";
+  /** Zusammenfassung mit allen Meldungen der einzelnen Angaben. */
+  readonly meldung: string;
+  readonly eingabefehler: readonly Eingabefehler[];
+}
+
 export type Anwendungsfehler =
-  | {
-      readonly code: "ungueltige-eingabe";
-      /** Zusammenfassung mit allen Meldungen der einzelnen Angaben. */
-      readonly meldung: string;
-      readonly eingabefehler: readonly Eingabefehler[];
-    }
+  | UngueltigeEingabe
   | { readonly code: "nicht-gefunden"; readonly meldung: string };
+
+/**
+ * Die Datenbank enthält bereits Daten, der Anwendungsfall schreibt aber nur
+ * in eine leere (Beispielstammbaum, Import eines Voll-Backups). Es wurde
+ * nichts geändert.
+ */
+export interface BestandNichtLeer {
+  readonly code: "bestand-nicht-leer";
+  readonly meldung: string;
+}
 
 /** Ergebnis eines Anwendungsfalls: der Wert oder ein erwartbarer Fehler. */
 export type Ergebnis<T, F = Anwendungsfehler> =
@@ -119,10 +132,18 @@ export function pruefeEingabe<S extends z.ZodType>(
           : `${bezeichnung}: ${issue.message}`,
     };
   });
+  return ungueltigeEingabe(kontext.einleitung, eingabefehler);
+}
+
+/** Der Fehler „ungueltige-eingabe“: die Einleitung und je Angabe eine Meldung. */
+export function ungueltigeEingabe(
+  einleitung: string,
+  eingabefehler: readonly Eingabefehler[],
+): { readonly ok: false; readonly fehler: UngueltigeEingabe } {
   return fehlschlag({
     code: "ungueltige-eingabe",
     meldung: [
-      kontext.einleitung,
+      einleitung,
       ...eingabefehler.map((fehler) => fehler.meldung),
     ].join(" "),
     eingabefehler,

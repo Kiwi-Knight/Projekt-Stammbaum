@@ -10,9 +10,10 @@ einfach bleibt und danach überprüft oder erweitert werden kann, steht in
 
 Am 14.11.2026 wurden alle offenen Fachentscheidungen und Annahmen aus P1 bis P4
 entschieden und in die Fachdokumente übernommen, am 28.11.2026 die aus P5 bis
-P7 sowie die Zusammensetzung des Anzeigenamens. Offene Fachentscheidungen gibt
-es damit derzeit keine. Die Annahme und der technische Punkt aus P8 sind am
-selben Tag entschieden und stehen in `docs/ARCHITECTURE.md`. Geblieben sind
+P7 sowie die Zusammensetzung des Anzeigenamens. Die Annahme und der technische
+Punkt aus P8 sind am selben Tag entschieden und stehen in
+`docs/ARCHITECTURE.md`. Offen sind derzeit nur die Fachentscheidung und die
+Annahmen aus P9 (Abschnitt „Aus P9“); die übrigen Abschnitte enthalten
 Hinweise ohne Entscheidungsbedarf.
 
 ## Aus P1 – Teildatum-Wertobjekt
@@ -63,3 +64,74 @@ Regeln.
   seine eigenen Fehlermeldungen; `src/infrastructure/db/verbindung.ts`
   übernimmt dieselben Texte. Ändert sich eine Meldung, sind beide Stellen
   anzupassen.
+
+## Aus P9 – Voll-Backup Export/Import (JSON)
+
+Umgesetzt sind die Anwendungsfälle `exportiereVollBackup` und
+`importiereVollBackup` (`src/application/voll-backup.ts`) nach den
+bestätigten Regeln: eigenes, versioniertes JSON, stabile IDs, jedes Feld
+vorhanden, Teildatum mit Präzision, Erfassungsreihenfolge, Import nur in eine
+leere Datenbank, ganz oder gar nicht. Offen beziehungsweise zu bestätigen ist
+Folgendes.
+
+### Offene Fachentscheidung
+
+- **Wie löst der Benutzer Export und Import aus?** Bisher nur aus dem Code
+  heraus. P10 sieht eine Export-Route vor; ein Weg für den Import (Script,
+  API-Route oder Oberfläche) ist keinem Paket zugeordnet. `CLAUDE.md`
+  verlangt aber einen dokumentierten Backup-, Export- und Importpfad, und das
+  MVP-Ziel nennt das portable Sichern der eigenen Daten. Mögliche Wege:
+  - _Scripts_ `npm run db:export` und `npm run db:import` mit Dateipfad, wie
+    `db:seed` über `DATABASE_URL` und im README dokumentiert. Das passt zur
+    Wiederherstellung in einer frischen Installation (`db:up`, `db:migrate`,
+    `db:import`) und ist als kleiner Nachtrag zu P9 umsetzbar.
+    **Empfehlung**, dazu die Export-Route aus P10 wie geplant.
+  - _API-Routen_ für Export und Import in P10 und Schaltflächen in der
+    Oberfläche (P11); bedienbar wäre das erst mit P11.
+  - _Beides:_ Scripts jetzt, Oberfläche später.
+
+  Die Datei enthält alle Angaben unmaskiert, auch zu lebenden Personen, und ist
+  wie die Datenbank selbst zu schützen. Ob Script oder Oberfläche darauf
+  hinweisen, gehört zu dieser Entscheidung.
+
+### Annahmen zur Bestätigung
+
+1. **Aufbau der Datei.** Ein JSON-Objekt
+   `{ "schemaVersion": 1, "personen": […], "elternKindBeziehungen": […], "partnerschaften": […], "lebensereignisse": […] }`.
+   Die Formatversion ist eine ganze Zahl; der Import nimmt nur Version 1 an.
+   Jeder Datensatz hat genau die Feldnamen und Werte seines Domain-Typs, wie
+   die Anwendungsfälle sie liefern. Weitere Angaben enthält die Datei nicht,
+   etwa keinen Erstellungszeitpunkt, keine Anwendungsversion und keine
+   Kennzeichnung der Exportart; sie ließen sich additiv ergänzen, etwa mit dem
+   späteren Datenschutz-Export („reduziert“). Unbekannte Angaben lehnt der
+   Import ab.
+2. **Prüfung beim Import.** Der Import prüft wie die Anwendungsfälle beim
+   Anlegen: die Werte mit den Domain-Schemas, dazu jede ID nur einmal je
+   Liste, Verweise nur auf Datensätze derselben Datei und die blockierenden
+   Regeln (Selbstbezug, Zyklen, doppelte Elternbeziehung gleichen Typs, zwei
+   verschiedene Personen je Partnerschaft). Jede Eltern-Kind-Beziehung wird
+   gegen die vor ihr stehenden geprüft, als würden die Einträge nacheinander
+   angelegt. Gemeldet werden alle Mängel einer Stufe auf einmal, jeweils mit
+   Fundstelle („Person Nr. 3 (ID …)“): erst die Formatversion, dann die
+   Datensätze, dann ihr Zusammenhang. Erst danach prüft der Import, ob die
+   Datenbank leer ist. Dieselbe ID in zwei verschiedenen Listen (etwa bei
+   einer Person und einer Partnerschaft) nimmt er wie die Datenbank hin.
+3. **Keine Warnungen beim Import.** Warnungen (mögliches Duplikat,
+   Widerspruch zu Ereignissen, Verweis auf archivierte Personen) meldet der
+   Import nicht erneut: Ein Voll-Backup stellt einen Bestand wieder her, zu
+   dem sie schon beim Erfassen erschienen sind.
+4. **Einheitlicher Stand beim Export** (technisch, für `docs/ARCHITECTURE.md`,
+   „Datenhaltung“). Der Export liest alle Listen in einer nur lesenden
+   Transaktion mit festem Stand (PostgreSQL „repeatable read“). So enthält
+   eine Sicherung auch bei gleichzeitigem Speichern keine Verweise ins Leere
+   und lässt sich wieder importieren. Dafür hat `Repositories.transaktion` die
+   Option `nurLesend` bekommen; gegen die lokale PostgreSQL geprüft.
+
+### Hinweis
+
+- **Gleichzeitiges Speichern während eines Imports.** Der Import prüft in
+  seiner Transaktion, ob die Datenbank leer ist, und schreibt dann. Speichert
+  zur selben Zeit eine andere Verbindung, bleibt deren Eintrag neben dem
+  Import bestehen; ein gleichzeitiger zweiter Import derselben Datei scheitert
+  an den bereits vergebenen IDs. Für den lokalen Einzelbenutzer genügt das;
+  im Mehrbenutzerbetrieb wäre eine Sperre nachzurüsten.

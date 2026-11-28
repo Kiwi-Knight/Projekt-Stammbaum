@@ -61,7 +61,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | P6 | Use-Cases: Personen | erledigt |
 | P7 | Use-Cases: Beziehungen & Ereignisse | erledigt |
 | P8 | Seed-/Beispieldaten | erledigt |
-| P9 | Voll-Backup Export/Import (JSON) | offen |
+| P9 | Voll-Backup Export/Import (JSON) | erledigt |
 | P10 | API-Routen | offen |
 | P11 | UI: Personenverwaltung | offen |
 | P12 | UI: Klassische Ansicht | offen |
@@ -200,6 +200,13 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   in ARCHITECTURE (Datenhaltung). Die Suchregeln sind entschieden (DOMAIN_MODEL,
   Person); die Suche folgt noch den vorläufigen Regeln und wird in P6
   umgestellt.
+- **Nachtrag (28.11.2026, umgesetzt mit P9):** Innerhalb von
+  `Repositories.transaktion` reihen die Repositories ihre Zugriffe selbst ein:
+  Auch parallel angestoßene Zugriffe gehen in der Reihenfolge ihres Aufrufs
+  nacheinander an die gemeinsame Verbindung; eine verschachtelte Transaktion
+  zählt als ein Zugriff. Gegen die lokale PostgreSQL geprüft: `npm run db:seed`
+  zeigte mit dem alten Stand die Deprecation-Warnung von `pg`, mit dem neuen
+  nicht mehr.
 
 ### P6 — Use-Cases: Personen
 - **Inhalt:** Person anlegen, bearbeiten, suchen, archivieren, wiederherstellen
@@ -331,6 +338,26 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   die gemeinsame Verbindung gehen (ARCHITECTURE, Datenhaltung, „Zugriffe in
   einer Transaktion“); danach zeigt `npm run db:seed` keine
   Deprecation-Warnung von `pg` mehr. Entschieden am 28.11.2026.
+- **Ergebnis:** Anwendungsfälle in `src/application/voll-backup.ts`.
+  `exportiereVollBackup` liefert den ganzen Bestand im Format
+  `{ schemaVersion: 1, personen, elternKindBeziehungen, partnerschaften,
+  lebensereignisse }`: jeder Datensatz in der Form seines Domain-Typs, jede
+  Liste in Erfassungsreihenfolge, gelesen in einer nur lesenden Transaktion
+  vom selben Stand (neue Option `nurLesend` an `Repositories.transaktion`).
+  `importiereVollBackup` prüft die ganze Eingabe (Formatversion,
+  Domain-Schemas, eindeutige IDs je Liste, Verweise, blockierende Regeln) und
+  meldet alle Mängel mit Fundstelle als `ungueltige-eingabe`; eine nicht-leere
+  Datenbank lehnt er mit `bestand-nicht-leer` ab, sonst legt er alle Einträge
+  Liste für Liste in ihrer Reihenfolge an, in einer Transaktion. Vorab
+  umgesetzt: der Nachtrag zu P5 (siehe dort). Tests:
+  `tests/voll-backup.test.ts` (PGlite) und neue Fälle in
+  `src/infrastructure/db/repositories.test.ts`. Am 28.11.2026 gegen die lokale
+  PostgreSQL (Docker) in eigenen, danach gelöschten Prüfdatenbanken geprüft:
+  Export in eine Datei, Import in eine leere Datenbank, erneuter Export
+  byte-identisch, zweiter Import abgelehnt; `nurLesend` sieht gleichzeitiges
+  Anlegen über eine zweite Verbindung nicht. Wie der Benutzer Export und
+  Import auslöst, ist noch offen; diese Frage und Annahmen zur Bestätigung
+  stehen in `docs/OFFENE_PUNKTE.md`.
 
 ### P10 — API-Routen
 - **Inhalt:** Serverseitige Next.js-Routen, die die Use-Cases aufrufen; Zod-
