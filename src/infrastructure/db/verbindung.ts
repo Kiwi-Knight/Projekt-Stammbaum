@@ -93,20 +93,35 @@ export function leseDatenbankadresse(
   };
 }
 
+export interface Verbindungsoptionen {
+  /** Höchstzahl gleichzeitiger Verbindungen; ohne Angabe eine (Skripte). */
+  readonly verbindungen?: number;
+  /**
+   * Meldet den Fehler einer gerade ruhenden Verbindung, etwa nach einem
+   * Neustart der Datenbank. Die Verbindung wird verworfen, der nächste
+   * Zugriff baut eine neue auf; der Prozess läuft weiter.
+   */
+  readonly beiFehlerRuhenderVerbindung?: (fehler: Error) => void;
+}
+
 /**
  * Öffnet eine Verbindung (node-postgres) zur angegebenen Adresse. Verbunden
  * wird erst beim ersten Zugriff; Fehler zeigen sich dort.
  */
 export function oeffneDatenbank(
   adresse: Datenbankadresse,
+  optionen: Verbindungsoptionen = {},
 ): Datenbankverbindung {
   const db = drizzle({
     connection: {
       connectionString: adresse.url,
-      max: 1,
+      max: optionen.verbindungen ?? 1,
       connectionTimeoutMillis: VERBINDUNGS_TIMEOUT_MS,
     },
   });
+  // Ohne Empfänger würde node-postgres den Prozess an einem solchen Fehler
+  // beenden.
+  db.$client.on("error", optionen.beiFehlerRuhenderVerbindung ?? (() => {}));
   return { db, schliesse: () => db.$client.end() };
 }
 

@@ -62,7 +62,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | P7 | Use-Cases: Beziehungen & Ereignisse | erledigt |
 | P8 | Seed-/Beispieldaten | erledigt |
 | P9 | Voll-Backup Export/Import (JSON) | erledigt |
-| P10 | API-Routen | offen |
+| P10 | API-Routen | erledigt |
 | P11 | UI: Personenverwaltung | offen |
 | P12 | UI: Klassische Ansicht | offen |
 | P13 | UI: Interaktive Ansicht | offen |
@@ -366,6 +366,17 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   vor P10. Export und Import in der Oberfläche, Angaben über das Voll-Backup
   selbst und ein Prüfbericht für den ganzen Bestand stehen in
   `docs/NACH_MVP.md`.
+- **Nachtrag (28.11.2026, umgesetzt mit P10):** Die Befehle
+  `npm run db:export` (`scripts/db-export.ts`) und `npm run db:import`
+  (`scripts/db-import.ts`), die Dateizugriffe in
+  `src/infrastructure/dateien/textdatei.ts`, `sicherungen/` in `.gitignore`
+  und die Beschreibung im README. Tests: `tests/db-export-import.test.ts`
+  (Fehlerpfade der Befehle), `src/infrastructure/dateien/textdatei.test.ts`,
+  Dateiformat und Dateiname in `tests/voll-backup.test.ts`. Gegen die lokale
+  PostgreSQL in eigenen, danach gelöschten Prüfdatenbanken geprüft: Export,
+  Ablehnung einer vorhandenen Datei und einer nicht-leeren Datenbank, Import
+  in eine frische Datenbank, erneuter Export byte-identisch, Standardpfad
+  unter `sicherungen/` von Git ignoriert.
 
 ### P10 — API-Routen
 - **Inhalt:** Serverseitige Next.js-Routen, die die Use-Cases aufrufen; Zod-
@@ -380,6 +391,26 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   `src/application/voll-backup.ts` und die Verbindung aus `DATABASE_URL` wie
   `npm run db:seed`, mit Tests der Fehlerpfade, `sicherungen/` in
   `.gitignore` und im README dokumentiert. Entschieden am 28.11.2026.
+- **Ergebnis:** Die API als testbare Funktionen in `src/app/api/_api/api.ts`
+  (`erstelleApi`), die HTTP-Bausteine in `src/app/api/_api/antworten.ts`; die
+  elf Dateien `route.ts` unter `src/app/api` übernehmen die Funktionen aus
+  `src/app/api/_api/server.ts`. Jede Route ruft genau einen Anwendungsfall auf
+  und gibt sein Ergebnis unverändert als JSON weiter; der Status folgt aus dem
+  Fehlercode (400, 404, 409, 422, nach dem Anlegen 201), ein unerwarteter
+  Fehler ergibt 500 mit verständlicher Meldung. Fehlendes oder ungültiges JSON
+  und nicht vorgesehene Suchparameter ergeben `ungueltige-eingabe`.
+  `GET /api/export` liefert das Voll-Backup als Datei. Der Server hält einen
+  Pool je Prozess (`src/infrastructure/db/serverzugang.ts`), geöffnet beim
+  ersten Zugriff aus `DATABASE_URL`. Übersicht im README („API“). Tests:
+  `tests/api.test.ts` (Durchstich und alle Routen gegen PGlite, Fehlerpfade,
+  Verdrahtung der Route-Dateien) und
+  `src/infrastructure/db/serverzugang.test.ts`. Am 28.11.2026 mit dem
+  Produktionsserver (`next start`) gegen die lokale PostgreSQL in einer
+  eigenen, danach gelöschten Prüfdatenbank geprüft: Person anlegen (201) →
+  suchen („Mueller“ findet „Müller“) → exportieren (Download der Datei), dazu
+  400 und 404. Vorab umgesetzt: der Nachtrag zu P9 (siehe dort). Eine offene
+  Frage zur Oberfläche für Beziehungen und technische Annahmen zur Bestätigung
+  stehen in `docs/OFFENE_PUNKTE.md`.
 
 ### P11 — UI: Personenverwaltung
 - **Inhalt:** Formulare zum Anlegen/Bearbeiten (erweiterter Kern inkl.

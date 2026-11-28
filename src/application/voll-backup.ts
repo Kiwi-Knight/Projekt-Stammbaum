@@ -92,8 +92,8 @@ export interface ImportiertesVollBackup {
 }
 
 /**
- * Exportiert den gesamten Bestand als Voll-Backup, zum Speichern als JSON
- * (`JSON.stringify`). Alle Listen stammen vom selben Stand der Datenbank.
+ * Exportiert den gesamten Bestand als Voll-Backup, zum Speichern mit
+ * `vollBackupAlsText`. Alle Listen stammen vom selben Stand der Datenbank.
  */
 export function exportiereVollBackup(
   repositories: Repositories,
@@ -427,7 +427,7 @@ async function istLeer(repositories: Repositories): Promise<boolean> {
   return listen.every((liste) => liste.length === 0);
 }
 
-function umfangVon(backup: VollBackup): VollBackupUmfang {
+export function umfangVon(backup: VollBackup): VollBackupUmfang {
   return {
     personen: backup.personen.length,
     archiviertePersonen: backup.personen.filter((person) => person.archiviert)
@@ -442,12 +442,55 @@ function anzahl(zahl: number, einzahl: string, mehrzahl: string): string {
   return `${zahl} ${zahl === 1 ? einzahl : mehrzahl}`;
 }
 
-function zusammenfassung(umfang: VollBackupUmfang): string {
+/**
+ * Der Umfang in Worten, z. B. „12 Personen (davon 1 archiviert),
+ * 15 Eltern-Kind-Beziehungen, 5 Partnerschaften und 5 Lebensereignisse“.
+ */
+export function beschreibeUmfang(umfang: VollBackupUmfang): string {
   return (
-    `Voll-Backup importiert: ${anzahl(umfang.personen, "Person", "Personen")} ` +
+    `${anzahl(umfang.personen, "Person", "Personen")} ` +
     `(davon ${umfang.archiviertePersonen} archiviert), ` +
     `${anzahl(umfang.elternKindBeziehungen, "Eltern-Kind-Beziehung", "Eltern-Kind-Beziehungen")}, ` +
     `${anzahl(umfang.partnerschaften, "Partnerschaft", "Partnerschaften")} und ` +
-    `${anzahl(umfang.lebensereignisse, "Lebensereignis", "Lebensereignisse")}.`
+    `${anzahl(umfang.lebensereignisse, "Lebensereignis", "Lebensereignisse")}`
   );
+}
+
+function zusammenfassung(umfang: VollBackupUmfang): string {
+  return `Voll-Backup importiert: ${beschreibeUmfang(umfang)}.`;
+}
+
+// ---------------------------------------------------------------------------
+// Sicherungsdatei
+// ---------------------------------------------------------------------------
+
+/**
+ * Das Voll-Backup als Inhalt einer Sicherungsdatei: JSON mit zwei
+ * Leerzeichen Einrückung und abschließendem Zeilenumbruch. Derselbe Bestand
+ * ergibt so dieselbe Datei (docs/ARCHITECTURE.md, „Sichern und
+ * Wiederherstellen im MVP“). Gespeichert wird der Text als UTF-8.
+ */
+export function vollBackupAlsText(backup: VollBackup): string {
+  return `${JSON.stringify(backup, null, 2)}\n`;
+}
+
+/**
+ * Vorgegebener Dateiname einer Sicherung mit Datum und Uhrzeit in Ortszeit,
+ * z. B. „stammbaum-2026-11-28-203015.json“.
+ */
+export function vollBackupDateiname(zeitpunkt: Date): string {
+  const zweistellig = (zahl: number) => String(zahl).padStart(2, "0");
+  const datum = [
+    String(zeitpunkt.getFullYear()).padStart(4, "0"),
+    zweistellig(zeitpunkt.getMonth() + 1),
+    zweistellig(zeitpunkt.getDate()),
+  ].join("-");
+  const uhrzeit = [
+    zeitpunkt.getHours(),
+    zeitpunkt.getMinutes(),
+    zeitpunkt.getSeconds(),
+  ]
+    .map(zweistellig)
+    .join("");
+  return `stammbaum-${datum}-${uhrzeit}.json`;
 }

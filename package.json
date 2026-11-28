@@ -18,7 +18,9 @@
     "db:up": "docker compose up -d --wait",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env scripts/db-migrate.mjs",
-    "db:seed": "node --env-file-if-exists=.env --import tsx scripts/db-seed.ts"
+    "db:seed": "node --env-file-if-exists=.env --import tsx scripts/db-seed.ts",
+    "db:export": "node --env-file-if-exists=.env --import tsx scripts/db-export.ts",
+    "db:import": "node --env-file-if-exists=.env --import tsx scripts/db-import.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

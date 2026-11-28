@@ -36,6 +36,9 @@ pnpm-debug.log*
 *.sqlite
 *.sqlite3
 
+# Sicherungen (npm run db:export) enthalten echte Personendaten
+/sicherungen/
+
 # Editor / OS
 .DS_Store
 Thumbs.db

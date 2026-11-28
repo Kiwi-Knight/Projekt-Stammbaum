@@ -23,6 +23,8 @@ import {
   exportiereVollBackup,
   importiereVollBackup,
   type VollBackup,
+  vollBackupAlsText,
+  vollBackupDateiname,
 } from "@/application/voll-backup";
 import { partnerschaftIdSchema } from "@/domain/partnerschaft";
 import type { Teildatum } from "@/domain/teildatum";
@@ -98,9 +100,9 @@ function daten(gespeichert: Awaited<ReturnType<typeof bestand>>): Teildatum[] {
   ];
 }
 
-/** Wie eine Sicherungsdatei: als JSON-Text geschrieben und wieder gelesen. */
+/** Wie eine Sicherungsdatei: als Text geschrieben und wieder gelesen. */
 function alsDatei(backup: VollBackup): unknown {
-  return JSON.parse(JSON.stringify(backup, null, 2));
+  return JSON.parse(vollBackupAlsText(backup));
 }
 
 /** Der Wert eines gelungenen Anwendungsfalls. */
@@ -167,8 +169,8 @@ describe("Export und Import – verlustfreie Rundreise", () => {
     );
     // Ein erneuter Export ergibt Zeichen für Zeichen dieselbe Datei.
     expect(
-      JSON.stringify(await exportiereVollBackup(ziel.repositories), null, 2),
-    ).toBe(JSON.stringify(backup, null, 2));
+      vollBackupAlsText(await exportiereVollBackup(ziel.repositories)),
+    ).toBe(vollBackupAlsText(backup));
   });
 
   it("erhält jede Angabe unverändert: leere Felder, Notizen Zeichen für Zeichen, Sonderzeichen und Grenzfälle der Daten", async () => {
@@ -816,5 +818,33 @@ describe("Import – Prüfung der Eingabe", () => {
         meldung: `Partnerschaft Nr. 2 (ID ${id(22)}): Eine Partnerschaft braucht zwei verschiedene Personen.`,
       },
     ]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Sicherungsdatei
+// ---------------------------------------------------------------------------
+
+describe("Sicherungsdatei", () => {
+  it("schreibt JSON mit zwei Leerzeichen Einrückung und Zeilenumbruch am Ende, das sich verlustfrei wieder lesen lässt", async () => {
+    await legeBeispielstammbaumAn(quelle.repositories);
+    const backup = await exportiereVollBackup(quelle.repositories);
+
+    const text = vollBackupAlsText(backup);
+
+    expect(text.startsWith('{\n  "schemaVersion": 1,\n  "personen": [\n')).toBe(
+      true,
+    );
+    expect(text.endsWith("\n}\n")).toBe(true);
+    expect(JSON.parse(text)).toStrictEqual(backup);
+  });
+
+  it("nennt im vorgegebenen Dateinamen Datum und Uhrzeit in Ortszeit", () => {
+    expect(vollBackupDateiname(new Date(2026, 10, 28, 9, 5, 7))).toBe(
+      "stammbaum-2026-11-28-090507.json",
+    );
+    expect(vollBackupDateiname(new Date(2027, 0, 1, 23, 59, 59))).toBe(
+      "stammbaum-2027-01-01-235959.json",
+    );
   });
 });

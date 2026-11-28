@@ -29,7 +29,9 @@ Benutzer und ist nur über `localhost` erreichbar.
 4. `npm run db:migrate` legt das Datenbankschema an bzw. bringt es auf den
    aktuellen Stand.
 5. Optional: `npm run db:seed` schreibt einen kleinen, erfundenen
-   Beispielstammbaum in eine leere Datenbank (siehe „Beispieldaten“).
+   Beispielstammbaum in eine leere Datenbank (siehe „Beispieldaten“). Zum
+   Wiederherstellen einer Sicherung stattdessen
+   `npm run db:import -- <datei>` (siehe „Sichern und Wiederherstellen“).
 6. `npm run dev` starten und <http://localhost:3000> öffnen.
 
 ## Befehle
@@ -47,6 +49,8 @@ Benutzer und ist nur über `localhost` erreichbar.
 | `npm run db:migrate` | Ausstehende Datenbankmigrationen ausführen (`DATABASE_URL`, auch aus `.env`) |
 | `npm run db:generate` | Neue Migration aus `src/infrastructure/db/schema.ts` erzeugen |
 | `npm run db:seed` | Beispielstammbaum in eine leere Datenbank schreiben (`DATABASE_URL`, auch aus `.env`) |
+| `npm run db:export` | Voll-Backup als Datei sichern, ohne Angabe nach `sicherungen/` (`DATABASE_URL`, auch aus `.env`) |
+| `npm run db:import -- <datei>` | Voll-Backup in eine leere Datenbank zurückspielen (`DATABASE_URL`, auch aus `.env`) |
 
 ## Projektstruktur
 
@@ -54,8 +58,9 @@ Benutzer und ist nur über `localhost` erreichbar.
 | --- | --- |
 | `src/domain` | Fachlogik, ohne React und ohne Datenbankcode |
 | `src/application` | Anwendungsfälle und Repository-Schnittstellen |
-| `src/infrastructure` | PostgreSQL-Repositories, Migrationen, Konfiguration (Schema, Repositories und Migrationen unter `src/infrastructure/db`) |
-| `src/app` | Oberfläche und serverseitige Routen (Next.js) |
+| `src/infrastructure` | PostgreSQL-Repositories, Migrationen, Konfiguration (Schema, Repositories und Migrationen unter `src/infrastructure/db`), Dateizugriffe für Sicherungen (`src/infrastructure/dateien`) |
+| `src/app` | Oberfläche und serverseitige Routen (Next.js); die API unter `src/app/api` |
+| `scripts` | Befehle `db:migrate`, `db:seed`, `db:export` und `db:import` |
 | `tests` | Projektweite Prüfungen (localhost-Bindung, Schichtengrenzen) und Tests der Anwendungsfälle gegen PGlite (`tests/testdatenbank.ts`) |
 
 Die Schichtengrenzen aus [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) prüft
@@ -116,6 +121,52 @@ Die Schichtengrenzen aus [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) prüft
   (`node --import tsx`), damit es die Anwendungsfälle samt Pfad-Alias `@/`
   nutzen kann. Die Verbindung aus `DATABASE_URL` stellt
   `src/infrastructure/db/verbindung.ts` her.
+
+## Sichern und Wiederherstellen
+
+- `npm run db:export` sichert den gesamten Bestand als Voll-Backup nach
+  `sicherungen/stammbaum-JJJJ-MM-TT-HHMMSS.json` (Ortszeit). Der Ordner ist
+  von Git ausgenommen. Mit `npm run db:export -- <datei>` geht die Sicherung
+  an einen anderen Ort; ein relativer Pfad gilt ab dem Ordner, in dem der
+  Befehl aufgerufen wird. Eine vorhandene Datei wird nie überschrieben.
+- Die Datei enthält alle Angaben unmaskiert, auch zu lebenden Personen. Sie
+  gehört nicht ins Repository und ist wie die Datenbank selbst zu schützen.
+- Wiederherstellen in einer frischen Installation: Einrichtung wie oben bis
+  `npm run db:migrate`, dann `npm run db:import -- <datei>`. Importiert wird
+  nur in eine leere Datenbank. Die Datei wird vorher vollständig geprüft;
+  jeder Mangel wird mit seiner Fundstelle gemeldet, und übernommen wird ganz
+  oder gar nicht.
+- Das Format ist ein eigenes, versioniertes JSON (`schemaVersion`), beschrieben
+  in [docs/DOMAIN_MODEL.md](docs/DOMAIN_MODEL.md) („Gemeinsame Datenbasis und
+  Darstellung“). Derselbe Bestand ergibt dieselbe Datei.
+- Fehler (Datei fehlt, ist nicht UTF-8 oder kein gültiges JSON, Datenbank
+  nicht leer oder nicht erreichbar) werden verständlich gemeldet (Exit-Code 1),
+  ohne das Passwort anzuzeigen.
+
+## API
+
+Die Oberfläche greift über serverseitige Routen unter `/api` auf die
+Anwendungsfälle zu (`src/app/api`, beschrieben in `src/app/api/_api/api.ts`).
+Jede Antwort ist das Ergebnis des Anwendungsfalls als JSON,
+`{ "ok": true, "wert": … }` oder `{ "ok": false, "fehler": { "code": …, "meldung": … } }`.
+Der HTTP-Status folgt aus dem Code: 400 `ungueltige-eingabe`, 404
+`nicht-gefunden`, 409 `verweise-bestehen` und `bestaetigung-erforderlich`, 422
+`regel-verletzt`, 500 `unerwarteter-fehler`; nach dem Anlegen 201.
+
+| Methode und Pfad | Zweck |
+| --- | --- |
+| `GET /api/personen?suche=…` | Personen suchen; ohne Suchbegriff alle, auch archivierte |
+| `POST /api/personen` | Person anlegen |
+| `GET`, `PATCH`, `DELETE /api/personen/{id}` | Person laden, ändern, löschen (blockiert, solange Verweise bestehen) |
+| `POST /api/personen/{id}/archivieren` und `…/wiederherstellen` | Person archivieren bzw. wiederherstellen |
+| `POST /api/eltern-kind-beziehungen`, `PATCH` und `DELETE …/{id}` | Eltern-Kind-Beziehung anlegen, ändern, entfernen |
+| `POST /api/partnerschaften`, `PATCH` und `DELETE …/{id}` | Partnerschaft anlegen, ändern, entfernen; das Mitentfernen ihrer Ereignisse bestätigt `{ "bestaetigteLebensereignisIds": […] }` |
+| `POST /api/lebensereignisse`, `PATCH` und `DELETE …/{id}` | Lebensereignis anlegen, ändern, entfernen |
+| `GET /api/export` | Voll-Backup herunterladen, Inhalt wie bei `npm run db:export` |
+
+Der Server verbindet sich beim ersten Zugriff über `DATABASE_URL` (aus `.env`)
+und hält dafür einen Pool von bis zu fünf Verbindungen. Antworten werden nicht
+zwischengespeichert.
 
 ## Hinweise
 

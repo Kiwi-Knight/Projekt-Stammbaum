@@ -111,7 +111,7 @@ export function pruefeEingabe<S extends z.ZodType>(
   schema: S,
   eingabe: unknown,
   kontext: Pruefkontext,
-): Ergebnis<z.output<S>> {
+): Ergebnis<z.output<S>, UngueltigeEingabe> {
   const ergebnis = schema.safeParse(eingabe);
   if (ergebnis.success) {
     return erfolg(ergebnis.data);
