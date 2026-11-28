@@ -11,9 +11,10 @@ einfach bleibt und danach überprüft oder erweitert werden kann, steht in
 Am 14.11.2026 wurden alle offenen Fachentscheidungen und Annahmen aus P1 bis P4
 entschieden und in die Fachdokumente übernommen, am 28.11.2026 die aus P5 und
 die Frage zum Ändern und Entfernen von Partnerschaften und Lebensereignissen.
-Offen ist damit nur noch die Zusammensetzung des Anzeigenamens (relevant ab
-P11). Geblieben sind Hinweise ohne Entscheidungsbedarf sowie Punkte, die bei
-der Konsolidierung neu aufgefallen sind.
+Offen ist damit an Fachentscheidungen nur noch die Zusammensetzung des
+Anzeigenamens (relevant ab P11); dazu kommen die Annahmen aus P6 zur
+Bestätigung. Geblieben sind außerdem Hinweise ohne Entscheidungsbedarf sowie
+Punkte, die bei der Konsolidierung neu aufgefallen sind.
 
 ## Aus der Konsolidierung (14.11.2026)
 
@@ -52,9 +53,8 @@ der Konsolidierung neu aufgefallen sind.
 
 Die Regeln der Personensuche und die technischen Annahmen aus P5 sind am
 28.11.2026 entschieden und stehen in `docs/DOMAIN_MODEL.md` („Person“) bzw.
-`docs/ARCHITECTURE.md` („Datenhaltung“). Die Suche ist noch nach den
-vorläufigen Regeln umgesetzt; die Umstellung gehört zu P6
-(`docs/ROADMAP.md`).
+`docs/ARCHITECTURE.md` („Datenhaltung“). Seit P6 folgt die Suche diesen
+Regeln.
 
 ### Hinweise
 
@@ -66,3 +66,46 @@ vorläufigen Regeln umgesetzt; die Umstellung gehört zu P6
   Drizzle-Verbindung von außen (`erstelleRepositories`). Eine Verbindung aus
   `DATABASE_URL` richtet erst das Paket ein, das sie im Betrieb braucht (P8
   `db:seed` oder P10 API-Routen).
+
+## Aus P6 – Use-Cases: Personen
+
+Code: `src/application/personen.ts`, `src/application/anwendungsfall.ts`,
+`src/domain/personensuche.ts`; Tests in `tests/personenverwaltung.test.ts`.
+
+### Vorläufige Annahmen (zur Bestätigung)
+
+Auslegungen bestätigter Regeln, die das Verhalten für Benutzer betreffen:
+
+- **Warnungen nach dem Speichern.** „Die Eingabe gewinnt“ ist so umgesetzt,
+  dass Anlegen und Bearbeiten immer speichern und die Warnungen (mögliches
+  Duplikat, Lebend-Kennzeichen trotz Todesangaben) mit dem Ergebnis
+  zurückgeben. Eine Rückfrage vor dem Speichern („trotzdem speichern?“) gibt
+  es nicht; sie wäre eine zusätzliche Bestätigung und ließe sich später als
+  Prüfung ohne Speichern ergänzen.
+- **Bearbeiten ändert nur die angegebenen Angaben.** Was in der Änderung
+  fehlt, bleibt unverändert; geleert wird eine Angabe ausdrücklich mit `null`
+  bzw. dem Teildatum `unbekannt`. So geht keine Angabe verloren, wenn ein
+  Aufrufer nur einen Teil der Felder schickt.
+- **Archivieren und Wiederherstellen lassen sich wiederholen.** Eine bereits
+  archivierte Person erneut zu archivieren ist kein Fehler und ändert nichts;
+  ebenso beim Wiederherstellen.
+
+Technische Festlegungen; nach Bestätigung gehören sie in
+`docs/ARCHITECTURE.md`:
+
+- **Ergebnisse statt Ausnahmen.** Anwendungsfälle nehmen Eingaben ungeprüft
+  entgegen und liefern ein Ergebnis: den Wert oder einen Fehler mit Code
+  (`ungueltige-eingabe`, `nicht-gefunden`, `verweise-bestehen`), einer
+  zusammenfassenden Meldung und bei ungültigen Eingaben einer Meldung je
+  Angabe samt Feldpfad (z. B. `geburtsdatum.tag`). Unerwartete Fehler werden
+  weitergereicht. Die API-Routen (P10) können die Ergebnisse so direkt
+  weitergeben, die Oberfläche (P11) Meldungen den Formularfeldern zuordnen.
+- **Löschergebnis mit beteiligten Personen.** Ist das Löschen blockiert,
+  enthält das Ergebnis neben den Beziehungen, Partnerschaften und deren
+  Lebensereignissen auch die übrigen beteiligten Personen, damit die
+  Oberfläche die Verweise ohne weitere Abfragen verständlich anzeigen kann.
+- **Tests der Anwendungsfälle in `tests/`** gegen PGlite mit den echten
+  Repositories statt mit nachgebauten Repositories im Speicher. Sie liegen
+  nicht neben dem Code, weil die Application-Schicht die Infrastructure nicht
+  importieren darf; `tests/testdatenbank.ts` stellt die migrierte
+  Testdatenbank bereit.

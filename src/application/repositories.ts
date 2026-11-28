@@ -56,14 +56,12 @@ export interface EntitaetRepository<E extends { readonly id: string }> {
 
 export interface PersonRepository extends EntitaetRepository<Person> {
   /**
-   * Personen, bei denen jedes Wort des Suchbegriffs im Vor-, Nach- oder
-   * Geburtsnamen vorkommt, auch als Teil davon und ohne Rücksicht auf Groß-
-   * und Kleinschreibung; ein leerer Suchbegriff liefert alle. Archivierte
-   * Personen sind enthalten und an `archiviert` erkennbar. Reihenfolge:
+   * Personen, die zum Suchbegriff passen, nach den Regeln der Domain
+   * (`suchePersonen`, docs/DOMAIN_MODEL.md „Person“): Jedes Wort muss im
+   * Vor-, Nach- oder Geburtsnamen vorkommen, Schreibvarianten wie ä/ae gelten
+   * als gleich, ein leerer Suchbegriff liefert alle. Archivierte Personen sind
+   * enthalten und an `archiviert` erkennbar. Reihenfolge:
    * Erfassungsreihenfolge.
-   *
-   * Vorläufig: Die Regeln der Suche sind eine offene Fachentscheidung
-   * (docs/OFFENE_PUNKTE.md, „Aus P5“).
    */
   suche(suchbegriff: string): Promise<Person[]>;
   /**

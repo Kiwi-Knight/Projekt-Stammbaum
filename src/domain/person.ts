@@ -111,6 +111,23 @@ export const neuePersonSchema = z
   .partial() satisfies z.ZodType<NeuePersonDaten>;
 
 /**
+ * Änderungen an einer Person. Jede Angabe ist optional; ID und
+ * Archiv-Kennzeichen lassen sich so nicht ändern.
+ */
+export type PersonAenderung = Partial<Omit<Person, "id" | "archiviert">>;
+
+/**
+ * Schema für Änderungen an einer Person (z. B. aus einem Bearbeitungsformular).
+ * Jede Angabe ist optional; was fehlt, bleibt unverändert (`aenderePerson`).
+ * ID und Archiv-Kennzeichen sind nicht vorgesehen und werden abgelehnt.
+ */
+export const personAenderungSchema = z
+  .strictObject(personDatenFelder, {
+    error: objektFehler("die Änderung einer Person"),
+  })
+  .partial() satisfies z.ZodType<PersonAenderung>;
+
+/**
  * Erstellt eine neue Person. Nicht angegebene Felder erhalten Standardwerte:
  * Lebend-Kennzeichen „unbekannt“, Daten „unbekannt“, Texte `null`; eine neue
  * Person ist nicht archiviert.
@@ -137,5 +154,28 @@ export function erstellePerson(
     notizen: daten.notizen ?? null,
     lebend: daten.lebend ?? LEBEND_STATUS_STANDARD,
     archiviert: false,
+  };
+}
+
+/**
+ * Wendet Änderungen auf eine Person an: Angegebene Angaben ersetzen die
+ * bisherigen, nicht angegebene bleiben unverändert. Geleert wird eine Angabe
+ * mit `null` bzw. dem Teildatum „unbekannt“. ID und Archiv-Kennzeichen
+ * bleiben erhalten.
+ *
+ * Erwartet geprüfte Angaben, z. B. aus `personAenderungSchema`.
+ */
+export function aenderePerson(
+  person: Person,
+  aenderung: PersonAenderung,
+): Person {
+  const angegeben: PersonAenderung = Object.fromEntries(
+    Object.entries(aenderung).filter(([, wert]) => wert !== undefined),
+  );
+  return {
+    ...person,
+    ...angegeben,
+    id: person.id,
+    archiviert: person.archiviert,
   };
 }

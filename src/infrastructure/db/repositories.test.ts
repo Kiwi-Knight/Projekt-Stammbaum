@@ -265,7 +265,7 @@ describe("Personen-Repository", () => {
     ).resolves.toBeUndefined();
   });
 
-  describe("Suche (vorläufige Regeln, docs/OFFENE_PUNKTE.md)", () => {
+  describe("Suche (Regeln aus docs/DOMAIN_MODEL.md, „Person“)", () => {
     const erika = musterperson(1, {
       vorname: "Erika",
       nachname: "Musterfrau",
@@ -305,7 +305,7 @@ describe("Personen-Repository", () => {
       ["nur Leerraum: alle", "   ", alle],
       ["„%“ ist kein Platzhalter", "%", []],
       ["„_“ ist kein Platzhalter", "_", []],
-      ["Schreibvarianten gelten nicht als gleich", "Uebermut", []],
+      ["Schreibvarianten wie beim Duplikatvergleich", "Uebermut", [juergen]],
       ["kein Treffer", "Beispielsweise", []],
     ])("findet %s („%s“)", async (_fall, suchbegriff, erwartet) => {
       await expect(personen.suche(suchbegriff)).resolves.toStrictEqual(

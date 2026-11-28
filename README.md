@@ -49,7 +49,7 @@ Benutzer und ist nur über `localhost` erreichbar.
 | `src/application` | Anwendungsfälle und Repository-Schnittstellen |
 | `src/infrastructure` | PostgreSQL-Repositories, Migrationen, Konfiguration (Schema, Repositories und Migrationen unter `src/infrastructure/db`) |
 | `src/app` | Oberfläche und serverseitige Routen (Next.js) |
-| `tests` | Projektweite Prüfungen (localhost-Bindung, Schichtengrenzen) |
+| `tests` | Projektweite Prüfungen (localhost-Bindung, Schichtengrenzen) und Tests der Anwendungsfälle gegen PGlite (`tests/testdatenbank.ts`) |
 
 Die Schichtengrenzen aus [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) prüft
 `npm run lint`.

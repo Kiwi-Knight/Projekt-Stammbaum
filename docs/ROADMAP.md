@@ -58,7 +58,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | P3 | Domain-Validierung | erledigt |
 | P4 | DB-Schema & Migrationen | in Arbeit |
 | P5 | Repository-Schicht | erledigt |
-| P6 | Use-Cases: Personen | offen |
+| P6 | Use-Cases: Personen | erledigt |
 | P7 | Use-Cases: Beziehungen & Ereignisse | offen |
 | P8 | Seed-/Beispieldaten | offen |
 | P9 | Voll-Backup Export/Import (JSON) | offen |
@@ -216,6 +216,15 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Tests aus P5 entsprechend anpassen. Treffer bleiben in Erfassungsreihenfolge.
   Zu den blockierenden Verweisen beim Löschen gehören Partnerschaften; sie
   lassen sich ab P7 samt ihrer Ereignisse entfernen.
+- **Ergebnis:** Anwendungsfälle in `src/application/personen.ts`
+  (`erstellePersonenverwaltung`: anlegen, bearbeiten, finden, suchen,
+  archivieren, wiederherstellen, löschen), gemeinsame Ergebnis- und
+  Fehlertypen in `src/application/anwendungsfall.ts`; Suchregel
+  `src/domain/personensuche.ts`, Teiländerung `aenderePerson` in
+  `src/domain/person.ts`; die Repository-Suche filtert jetzt im Speicher.
+  Use-Case-Tests gegen PGlite in `tests/personenverwaltung.test.ts` mit der
+  wiederverwendbaren Testdatenbank `tests/testdatenbank.ts`. Annahmen zur
+  Bestätigung in `docs/OFFENE_PUNKTE.md`.
 
 ### P7 — Use-Cases: Beziehungen & Ereignisse
 - **Inhalt:** Eltern-Kind-Beziehung anlegen/ändern/entfernen; Partnerschaft

@@ -16,11 +16,13 @@
  *   verlässt diese Datei nicht.
  * - Datenbankfehler (SQLSTATE) werden in einen `Speicherfehler` mit
  *   verständlicher Meldung übersetzt; andere Fehler bleiben unverändert.
+ * - Die Personensuche filtert im Speicher nach der Domain-Regel
+ *   `suchePersonen`, weil der Namensvergleich fachlich ist.
  * - Läuft mit jedem Drizzle-Treiber für PostgreSQL (node-postgres im Betrieb,
  *   PGlite in den Tests) und innerhalb von Transaktionen.
  */
 
-import { and, asc, eq, getTableColumns, or, type SQL, sql } from "drizzle-orm";
+import { asc, eq, getTableColumns, or, type SQL, sql } from "drizzle-orm";
 import type {
   PgColumn,
   PgDatabase,
@@ -42,6 +44,7 @@ import { elternKindBeziehungSchema } from "@/domain/eltern-kind-beziehung";
 import { lebensereignisSchema } from "@/domain/lebensereignis";
 import { partnerschaftSchema } from "@/domain/partnerschaft";
 import { personSchema } from "@/domain/person";
+import { suchePersonen } from "@/domain/personensuche";
 
 import {
   elternKind,
@@ -73,12 +76,6 @@ export function erstelleRepositories(db: Datenbank): Repositories {
 // Repositories der vier Entitäten
 // ---------------------------------------------------------------------------
 
-/**
- * Die Namen, die die Personensuche durchsucht. Vorläufig, siehe
- * `PersonRepository.suche`.
- */
-const NAMENSSPALTEN = [person.vorname, person.nachname, person.geburtsname];
-
 function personRepository(db: Datenbank): PersonRepository {
   const zugriff = gemeinsameZugriffe(db, {
     tabelle: person,
@@ -96,7 +93,10 @@ function personRepository(db: Datenbank): PersonRepository {
   });
   return {
     ...zugriff.repository,
-    suche: (suchbegriff) => zugriff.lies(namenEnthalten(suchbegriff)),
+    // Der Namensvergleich ist eine Domain-Regel; gefiltert wird deshalb im
+    // Speicher (docs/ARCHITECTURE.md, „Datenhaltung“).
+    suche: async (suchbegriff) =>
+      suchePersonen(await zugriff.lies(), suchbegriff),
     async setzeArchiviert(id, archiviert) {
       const zeilen = await db
         .update(person)
@@ -106,25 +106,6 @@ function personRepository(db: Datenbank): PersonRepository {
       return zeilen.map(zugriff.pruefeGelesen)[0];
     },
   };
-}
-
-/**
- * Jedes Wort des Suchbegriffs muss in einem der Namen vorkommen, ohne
- * Rücksicht auf Groß- und Kleinschreibung. `strpos` statt `LIKE`, damit „%“
- * und „_“ im Suchbegriff keine Platzhalter sind. Ohne Wörter gibt es keine
- * Bedingung, also alle Personen.
- */
-function namenEnthalten(suchbegriff: string): SQL | undefined {
-  const woerter = suchbegriff.split(/\s+/u).filter((wort) => wort !== "");
-  return and(
-    ...woerter.map((wort) =>
-      or(
-        ...NAMENSSPALTEN.map(
-          (spalte) => sql`strpos(lower(${spalte}), lower(${wort}::text)) > 0`,
-        ),
-      ),
-    ),
-  );
 }
 
 function elternKindBeziehungRepository(

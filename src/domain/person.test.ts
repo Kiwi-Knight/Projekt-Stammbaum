@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  aenderePerson,
   erstellePerson,
   LEBEND_STATUS,
   type NeuePersonDaten,
   neuePersonSchema,
   type Person,
+  personAenderungSchema,
   personIdSchema,
   personSchema,
 } from "./person";
@@ -307,4 +309,63 @@ describe("neuePersonSchema", () => {
       ]);
     },
   );
+});
+
+describe("personAenderungSchema und aenderePerson", () => {
+  it("ändert nur die angegebenen Angaben; die übrigen und die Präzision bleiben", () => {
+    const aenderung = personAenderungSchema.parse({
+      nachname: " Mustermann ",
+      geburtsdatum: { praezision: "monat", jahr: 1901, monat: 3 },
+    });
+
+    expect(aenderePerson(ERIKA, aenderung)).toStrictEqual({
+      ...ERIKA,
+      nachname: "Mustermann",
+      geburtsdatum: { praezision: "monat", jahr: 1901, monat: 3 },
+    });
+  });
+
+  it("leert Angaben mit null, leerem Text oder dem Teildatum „unbekannt“", () => {
+    const aenderung = personAenderungSchema.parse({
+      beruf: null,
+      sterbeort: "",
+      sterbedatum: UNBEKANNT,
+    });
+
+    expect(aenderePerson(ERIKA, aenderung)).toStrictEqual({
+      ...ERIKA,
+      beruf: null,
+      sterbeort: null,
+      sterbedatum: UNBEKANNT,
+    });
+  });
+
+  it("behält ID und Archiv-Kennzeichen; ausdrücklich undefinierte Angaben ändern nichts", () => {
+    const archiviert: Person = { ...ERIKA, archiviert: true };
+
+    expect(aenderePerson(archiviert, {})).toStrictEqual(archiviert);
+    expect(aenderePerson(archiviert, { vorname: undefined })).toStrictEqual(
+      archiviert,
+    );
+  });
+
+  it.each<[string, unknown, string]>([
+    [
+      "ein Archiv-Kennzeichen und eine ID",
+      { archiviert: false, id: "00000000-0000-4000-8000-000000000002" },
+      "Für die Änderung einer Person nicht vorgesehene Angabe(n): archiviert, id.",
+    ],
+    [
+      "eine Eingabe, die kein Objekt ist",
+      "Erika",
+      "Erwartet wird die Änderung einer Person als Objekt.",
+    ],
+  ])("lehnt %s mit verständlicher Meldung ab", (_fall, eingabe, meldung) => {
+    const ergebnis = personAenderungSchema.safeParse(eingabe);
+
+    expect(ergebnis.success).toBe(false);
+    expect(ergebnis.error?.issues).toEqual([
+      expect.objectContaining({ path: [], message: meldung }),
+    ]);
+  });
 });
