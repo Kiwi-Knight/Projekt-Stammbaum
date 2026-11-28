@@ -69,12 +69,13 @@ aufzugeben. Die Grundstruktur hält diese Erweiterung additiv offen.
 
 Außer der Identität ist **keine Angabe Pflicht**; eine Person kann auch ohne
 Namen erfasst werden (z. B. „erste Ehefrau von X, Name unbekannt“). Ein
-fehlender Name wird nicht durch einen Ersatztext gespeichert; wie die Ansichten
-eine Person ohne Namen zeigen, regelt docs/UI_SPEC.md. Nicht erfasste Angaben
-haben genau eine Form: Leerraum am Rand von Textangaben wird entfernt, und ein
-leerer Text gilt als nicht erfasst. **Notizen** werden davon abweichend Zeichen
-für Zeichen gespeichert; nur eine Notiz ohne sichtbaren Inhalt gilt als nicht
-erfasst. Ein nicht erfasstes Datum ist das Teildatum `unbekannt`.
+fehlender Name wird nicht durch einen Ersatztext gespeichert; wie eine Person
+angezeigt wird, auch mit fehlenden Namensteilen, regelt der Anzeigename in
+docs/UI_SPEC.md („Umgang mit Personen- und Beziehungsdaten“). Nicht erfasste
+Angaben haben genau eine Form: Leerraum am Rand von Textangaben wird entfernt,
+und ein leerer Text gilt als nicht erfasst. **Notizen** werden davon abweichend
+Zeichen für Zeichen gespeichert; nur eine Notiz ohne sichtbaren Inhalt gilt als
+nicht erfasst. Ein nicht erfasstes Datum ist das Teildatum `unbekannt`.
 
 Geburt und Tod werden im MVP als Personenfelder geführt (nicht zusätzlich als
 Lebensereignis), um Doppelpflege der Geburts-/Sterbedaten zu vermeiden. Die
@@ -89,10 +90,12 @@ Personen können im MVP **archiviert** werden. Archivieren blendet eine Person
 aus und erhält alle Verweise. Das Archiv-Kennzeichen ist eine Ja/Nein-Angabe der
 Person; eine neu angelegte Person ist nicht archiviert. Neue Verweise auf eine
 archivierte Person sind erlaubt, lösen aber eine Warnung aus (siehe Abschnitt
-„Validierung und Warnungen“). **Endgültiges Löschen** ist ein eigener,
-expliziter Schritt; es wird blockiert bzw. warnt, solange noch Beziehungen oder
-Ereignisse auf die Person zeigen. Bestehende Verweise dürfen durch Archivieren
-oder Löschen nicht stillschweigend zerstört werden.
+„Validierung und Warnungen“). Archivieren und Wiederherstellen lassen sich
+wiederholen: Ist eine Person schon archiviert bzw. nicht archiviert, ändert
+sich nichts, und es gibt im MVP keine Fehlermeldung. **Endgültiges Löschen**
+ist ein eigener, expliziter Schritt; es wird blockiert bzw. warnt, solange noch
+Beziehungen oder Ereignisse auf die Person zeigen. Bestehende Verweise dürfen
+durch Archivieren oder Löschen nicht stillschweigend zerstört werden.
 
 Die **Suche** findet Personen über ihre Namen: Jedes Wort des Suchbegriffs muss
 im Vor-, Nach- oder Geburtsnamen vorkommen, auch als Teil davon; „erika muster“
@@ -101,8 +104,8 @@ Duplikatvergleich (siehe Abschnitt „Validierung und Warnungen“): „Mueller�
 findet „Müller“, „Rene“ findet „René“. Archivierte Personen werden gefunden und
 als archiviert gekennzeichnet. Ein leerer Suchbegriff liefert alle Personen. Im
 MVP durchsucht die Suche nur die Namen, und die Treffer stehen in der
-Reihenfolge ihrer Erfassung; eine alphabetische Sortierung wird zusammen mit der
-Zusammensetzung des Anzeigenamens festgelegt.
+Reihenfolge ihrer Erfassung; eine alphabetische Sortierung ist eine spätere
+Erweiterung.
 
 ### Eltern-Kind-Beziehung
 
@@ -169,23 +172,28 @@ Eine Partnerschaft wird **schlank** modelliert: beteiligte Personen, eine
 `beendet`, `unbekannt`). Der Status wird **manuell gesetzt** und nicht
 automatisch aus Ereignissen abgeleitet. Widerspricht der Status den erfassten
 Ereignissen (z. B. Status `bestehend` trotz vorhandenem Scheidungsereignis),
-erscheint eine **nicht-blockierende Warnung**; die Eingabe gewinnt. Welche
-Ereignisse dem Status widersprechen, regelt der Abschnitt „Validierung und
-Warnungen“. Eine Partnerschaft umfasst genau zwei verschiedene Personen. Sie
-bilden ein Paar **ohne Rollen**; ihre Reihenfolge hat keine fachliche
-Bedeutung. Art und Status einer neuen Partnerschaft sind mit `unbekannt`
-**vorbelegt**.
+erscheint eine **nicht-blockierende Warnung**; die Eingabe gewinnt. Ebenso
+warnt die Anwendung, wenn die Art den Ereignissen widerspricht (Heirat oder
+Scheidung bei der Art `Partnerschaft`). Welche Ereignisse Status und Art
+widersprechen, regelt der Abschnitt „Validierung und Warnungen“. Eine
+Partnerschaft umfasst genau zwei verschiedene Personen. Sie bilden ein Paar
+**ohne Rollen**; ihre Reihenfolge hat keine fachliche Bedeutung. Art und
+Status einer neuen Partnerschaft sind mit `unbekannt` **vorbelegt**.
 
 Beim **Ändern** einer Partnerschaft sind Art, Status und die beiden Personen
 änderbar; die ID und die verknüpften Lebensereignisse bleiben erhalten. Eine
 falsch gewählte Person lässt sich so in einem Schritt korrigieren. Wird bei
-einer Partnerschaft mit Ereignissen eine Person ausgetauscht, erscheint eine
-Warnung (siehe Abschnitt „Validierung und Warnungen“).
+einer Partnerschaft mit Ereignissen eine oder beide Personen ausgetauscht,
+erscheint eine Warnung (siehe Abschnitt „Validierung und Warnungen“).
 
 Eine Partnerschaft lässt sich **entfernen**. Hängen Lebensereignisse an ihr,
 werden sie nach ausdrücklicher Bestätigung im selben Schritt mitentfernt: ganz
-oder gar nicht. Das ist eine bewusste Ausnahme; beim Löschen einer Person wird
-weiterhin nichts automatisch mitgelöscht.
+oder gar nicht. Die Bestätigung nennt die Ereignisse, die mitentfernt werden.
+Hat sich der Bestand seit der Rückfrage geändert, weil ein Ereignis
+hinzugekommen oder weggefallen ist, wird nichts entfernt, und die Rückfrage
+kommt erneut mit dem aktuellen Stand. Ohne Ereignisse braucht das Entfernen
+keine Bestätigung. Das Mitentfernen ist eine bewusste Ausnahme; beim Löschen
+einer Person wird weiterhin nichts automatisch mitgelöscht.
 
 Wichtig für die Vermeidung von Doppelpflege: **Datumsfakten wie Heirat,
 Scheidung oder Trennung leben nicht an der Partnerschaft selbst, sondern
@@ -213,12 +221,19 @@ solches Ereignis ist mit genau einer Partnerschaft verknüpft und trägt sein
 Datum als Teildatum. Geburt und Tod sind im MVP **keine** Ereignisse, sondern
 Personenfelder (siehe Abschnitt Person).
 
+Ein neues Lebensereignis braucht einen Typ und eine Partnerschaft; einen Typ
+`unbekannt` gibt es im Starterkatalog nicht. Ohne Angabe ist das Datum
+`unbekannt`, wie bei einem leeren Datumsfeld. Eine Partnerschaft kann mehrere
+Ereignisse desselben Typs tragen, etwa eine standesamtliche und eine
+kirchliche Trauung; im MVP gibt es dazu keinen Hinweis.
+
 Ein Lebensereignis lässt sich **ändern** und **entfernen**. Änderbar sind Typ
 und Datum; die Zuordnung zur Partnerschaft bleibt fest. Ein falsch zugeordnetes
 Ereignis wird entfernt und bei der richtigen Partnerschaft neu angelegt. Weil
 nichts auf ein Ereignis verweist, ist das Entfernen jederzeit möglich. Die
-Warnung zum Partnerschaftsstatus richtet sich stets nach den aktuell erfassten
-Ereignissen.
+Warnungen zur Partnerschaft richten sich stets nach den aktuell erfassten
+Ereignissen: Anlegen und Ändern eines Ereignisses melden alle Warnungen zu
+seiner Partnerschaft nach dem neuen Stand, das Entfernen meldet keine.
 
 Die Ereignis-Entität bleibt generisch, sodass weitere Ereignistypen,
 Beteiligungen, Orte, Quellen und Freitextangaben später ergänzt werden können,
@@ -287,7 +302,9 @@ Personen-Kennzeichen (`ja`, `nein`, `unbekannt`) geführt.
 Die folgenden Regeln werden zentral in der Domain geprüft und gelten für beide
 Ansichten gleich. **Blockierende Regeln** verhindern das Speichern und nennen
 den Grund verständlich. **Warnungen** blockieren nie und ändern nichts
-automatisch; die Eingabe gewinnt. Ein Quittieren oder Ausblenden einzelner
+automatisch; die Eingabe gewinnt. Anlegen und Ändern speichern trotz Warnung
+und melden die Warnungen mit dem Ergebnis; eine Rückfrage vor dem Speichern
+gibt es im MVP nicht. Ein Quittieren oder Ausblenden einzelner
 Warnungen ist im MVP nicht vorgesehen: Eine Warnung erscheint bei jeder Prüfung
 erneut, solange ihr Anlass besteht.
 
@@ -300,7 +317,8 @@ erneut, solange ihr Anlass besteht.
   Vorfahre. Geprüft wird über alle Beziehungstypen, auch `adoptiert` und
   `sozial`. Mehrere Linien zu denselben Vorfahren (Ahnenschwund, z. B. bei einer
   Cousinenehe) sind kein Zyklus. Die Meldung nennt die kürzeste bestehende
-  Abstammungslinie.
+  Abstammungslinie; die Oberfläche zeigt die Personen darin mit ihrem
+  Anzeigenamen.
 - **Keine doppelte Elternbeziehung:** Dieselbe Eltern- und Kindperson mit
   demselben Typ gibt es nur einmal.
 - **Zwei verschiedene Personen** je Partnerschaft.
@@ -332,6 +350,10 @@ Prüfung unberücksichtigt, damit sie sich nicht selbst als Konflikt meldet.
   Scheidungsereignis (bei jeder Art) und einem Trennungsereignis bei der Art
   `Partnerschaft`. Bei einer `Ehe` (getrennt lebend, aber verheiratet) und bei
   der Art `unbekannt` ist eine Trennung kein Widerspruch.
+- **Art der Partnerschaft:** Die Art `Partnerschaft` (nicht ehelich)
+  widerspricht einem Heirats- und einem Scheidungsereignis, etwa weil die Art
+  nach der Heirat nicht angepasst wurde. Bei der Art `unbekannt` und bei einer
+  Trennung gibt es keinen Hinweis. Die Art wird nie automatisch geändert.
 - **Lebend-Status:** Das Kennzeichen steht auf `ja`, obwohl ein Sterbedatum
   (jede Genauigkeit außer `unbekannt`), ein Sterbeort oder ein Begräbnisort
   erfasst ist. Das Kennzeichen wird nie automatisch geändert.
@@ -340,9 +362,10 @@ Prüfung unberücksichtigt, damit sie sich nicht selbst als Konflikt meldet.
   darauf hin, dass die Person erst nach dem Wiederherstellen im Stammbaum
   erscheint.
 - **Person einer Partnerschaft ausgetauscht:** Wird beim Ändern einer
-  Partnerschaft, an der Lebensereignisse hängen, eine der beiden Personen
+  Partnerschaft, an der Lebensereignisse hängen, eine oder beide Personen
   ausgetauscht, weist eine Warnung darauf hin, dass die Ereignisse nun zum
-  geänderten Paar gehören. So fällt auf, wenn eigentlich eine neue
+  geänderten Paar gehören. Sie nennt die bisherigen und die neuen Personen
+  sowie die betroffenen Ereignisse. So fällt auf, wenn eigentlich eine neue
   Partnerschaft gemeint war (etwa ein neuer Partner statt einer Korrektur). Ein
   bloßes Vertauschen der Reihenfolge ist kein Austausch.
 

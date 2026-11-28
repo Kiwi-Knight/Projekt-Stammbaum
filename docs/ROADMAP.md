@@ -227,6 +227,11 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Use-Case-Tests gegen PGlite in `tests/personenverwaltung.test.ts` mit der
   wiederverwendbaren Testdatenbank `tests/testdatenbank.ts`. Annahmen zur
   Bestätigung in `docs/OFFENE_PUNKTE.md`.
+- **Nachtrag (28.11.2026):** Die Annahmen sind bestätigt und stehen in
+  DOMAIN_MODEL (Person, Validierung und Warnungen) und ARCHITECTURE
+  (Anwendungsfälle); der Code bleibt unverändert. Eine Fehlermeldung bei
+  wiederholtem Archivieren ist Kandidat für die Zeit nach dem MVP
+  (`docs/NACH_MVP.md`).
 
 ### P7 — Use-Cases: Beziehungen & Ereignisse
 - **Inhalt:** Eltern-Kind-Beziehung anlegen/ändern/entfernen; Partnerschaft
@@ -299,9 +304,11 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Löschen zeigt blockierende Verweise.
 - **Abhängigkeit:** P10.
 - **Doku-Kapitel:** UI_SPEC (Gemeinsame Datenbasis, Umgang mit Personendaten).
-- **Beachten:** offene Fachentscheidung zur Zusammensetzung des Anzeigenamens
-  (`docs/OFFENE_PUNKTE.md`); mit ihr wird auch die alphabetische Sortierung
-  der Suchtreffer festgelegt.
+- **Beachten:** Anzeigename nach UI_SPEC („Umgang mit Personen- und
+  Beziehungsdaten“) als eine Domain-Funktion, die Suche, Listen, Meldungen und
+  beide Stammbaumansichten verwenden. Suchtreffer und Listen bleiben im MVP in
+  Erfassungsreihenfolge; eine alphabetische Sortierung ist Kandidat in
+  `docs/NACH_MVP.md`.
 
 ### P12 — UI: Klassische Ansicht
 - **Inhalt:** Eigene einfache Darstellung aus der gemeinsamen Datenbasis als
@@ -315,8 +322,9 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Name, keine archivierten); dieselben Daten wie die Datenquelle.
 - **Abhängigkeit:** P11.
 - **Doku-Kapitel:** UI_SPEC (Klassische Stammbaumansicht).
-- **Beachten:** offene Fachentscheidung zur Zusammensetzung des Anzeigenamens
-  (`docs/OFFENE_PUNKTE.md`).
+- **Beachten:** Die Box zeigt den Anzeigenamen aus derselben Domain-Funktion
+  wie P11 (UI_SPEC, „Umgang mit Personen- und Beziehungsdaten“); wie lange
+  Namen umbrechen, wird hier festgelegt.
 
 ### P13 — UI: Interaktive Ansicht
 - **Inhalt:** Navigation zu einer Person, Zoomen/Verschieben, Zentrieren/

@@ -143,6 +143,46 @@ Diese technischen Festlegungen gelten für das Datenbankschema
   Normalisierung wie beim Duplikatvergleich). Das Repository filtert deshalb im
   Speicher statt in SQL; für den lokalen Einzelbenutzer-Bestand genügt das.
 
+## Anwendungsfälle
+
+Diese technischen Festlegungen gelten für die Anwendungsfälle in
+`src/application` (gemeinsame Bausteine in `src/application/anwendungsfall.ts`):
+
+- **Ergebnisse statt Ausnahmen:** Anwendungsfälle nehmen Eingaben ungeprüft
+  entgegen, prüfen sie mit den Domain-Schemas und liefern ein Ergebnis: den
+  Wert oder einen erwartbaren Fehler mit Code und zusammenfassender Meldung.
+  Die Codes sind `ungueltige-eingabe` (dazu eine Meldung je Angabe samt
+  Feldpfad, z. B. `geburtsdatum.tag`), `nicht-gefunden`, `verweise-bestehen`
+  (geführtes Löschen einer Person), `regel-verletzt` (die Verstöße der
+  Domain-Validierung mit Code, Meldung und betroffenen Personen) und
+  `bestaetigung-erforderlich`. Unerwartete Fehler, etwa eine nicht erreichbare
+  Datenbank oder ein `Speicherfehler`, werden weitergereicht. So können die
+  API-Routen die Ergebnisse direkt weitergeben und die Oberfläche Meldungen
+  den Formularfeldern zuordnen.
+- **Ändern als Teiländerung:** Eine Änderung übernimmt nur die angegebenen
+  Angaben; was fehlt, bleibt unverändert. Geleert wird eine Angabe
+  ausdrücklich mit `null` bzw. dem Teildatum `unbekannt`. Die beiden Personen
+  einer Partnerschaft werden immer als Paar angegeben.
+- **Warnungen im Ergebnis:** Anlegen und Ändern speichern und liefern die
+  Warnungen zusammen mit dem gespeicherten Datensatz; eine leere Liste
+  bedeutet: kein Hinweis.
+- **Geführtes Löschen:** Ist das Löschen einer Person blockiert, nennt der
+  Fehler die verweisenden Beziehungen, Partnerschaften und deren
+  Lebensereignisse sowie die übrigen beteiligten Personen. Die Oberfläche kann
+  die Verweise so ohne weitere Abfragen verständlich anzeigen.
+- **Bestätigtes Entfernen einer Partnerschaft:** Die Bestätigung ist die Liste
+  der IDs der Lebensereignisse, die mitentfernt werden dürfen. Sie muss genau
+  den aktuell erfassten Ereignissen der Partnerschaft entsprechen; sonst kommt
+  `bestaetigung-erforderlich` mit dem aktuellen Stand, und es wird nichts
+  entfernt. Abgleich und Entfernen laufen in einer Transaktion.
+- **Kreis in der Abstammung:** Der Verstoß nennt die bestehende Linie als
+  Personen-IDs in Abstammungsfolge (`personIds`); die Oberfläche setzt die
+  Anzeigenamen ein.
+- **Prüfen und Speichern:** Beim Anlegen und Ändern wird ohne Transaktion
+  geprüft und gespeichert. Wird eine beteiligte Person genau dazwischen
+  gelöscht, meldet die Datenbank das als `Speicherfehler` (`verweis-fehlt`),
+  der weitergereicht wird. Für den lokalen Einzelbenutzer genügt das.
+
 ## Qualitäts- und Entscheidungsstrategie
 
 - Änderungen bearbeiten jeweils einen klar abgegrenzten Anwendungsfall.
@@ -154,6 +194,10 @@ Diese technischen Festlegungen gelten für das Datenbankschema
   deterministisch, und ohne echte Daten berühren zu können. Tests verwenden nie
   `DATABASE_URL`. Dass die Repositories auch eine Verbindung über node-postgres
   annehmen, prüft die Typprüfung.
+- Die Tests der Anwendungsfälle liegen in `tests/` und laufen mit den echten
+  Repositories gegen PGlite (`tests/testdatenbank.ts`), nicht gegen
+  nachgebaute Repositories im Speicher. Neben dem Code liegen sie nicht, weil
+  die Application-Schicht die Infrastructure nicht importieren darf.
 - Technische Entscheidungen stehen in dieser Datei; fachliche Regeln und
   offene Fachentscheidungen stehen im Domänenmodell.
 - Nach jedem Meilenstein werden Status, offene Entscheidungen und das nächste

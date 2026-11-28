@@ -98,6 +98,22 @@ zu beachten ist.
   - Beachten: deutlich mehr Fehlalarme; sinnvoll zusammen mit den
     Namensvarianten aus dem DOMAIN_MODEL. Die Personensuche nutzt denselben
     Namensvergleich und wäre mitbetroffen.
+- **Prüfung vor dem Speichern**
+  - MVP: Anlegen und Ändern speichern immer und melden die Warnungen danach;
+    ein versehentliches Duplikat wird anschließend gelöscht oder archiviert.
+  - Später: eine Prüfung ohne Speichern, etwa ein Duplikat-Hinweis schon
+    während der Eingabe, mit der Rückfrage „trotzdem speichern?“.
+  - Beachten: dieselben Domain-Funktionen verwenden, keine zweite Regel; die
+    Ergänzung ist additiv.
+- **Mehrere Heiraten oder Scheidungen in einer Partnerschaft**
+  - MVP: kein Hinweis; zwei Heiraten können standesamtliche und kirchliche
+    Trauung sein. Eine Wiederheirat desselben Paares ist eine neue
+    Partnerschaft.
+  - Später: eine Warnung, wenn eine Heirat sicher nach einer Scheidung
+    derselben Partnerschaft liegt; bei unbekannter oder überlappender
+    Reihenfolge kein Hinweis.
+  - Beachten: braucht den Teildatum-Vergleich; nur eine Warnung, keine
+    Datenbereinigung.
 
 ### Personen
 
@@ -107,6 +123,13 @@ zu beachten ist.
     „zuletzt archiviert“.
   - Beachten: neue Spalte mit Migration; Export und Import müssen den Wert
     aufnehmen.
+- **Wiederholtes Archivieren**
+  - MVP: Eine bereits archivierte Person erneut zu archivieren ist kein Fehler
+    und ändert nichts; ebenso das Wiederherstellen einer nicht archivierten.
+  - Später: eine Fehlermeldung „Die Person ist bereits archiviert“ bzw.
+    „… ist nicht archiviert“.
+  - Beachten: API und Oberfläche müssen den neuen Fehler behandeln; die Daten
+    bleiben unberührt.
 
 ### Suche
 
@@ -115,6 +138,14 @@ zu beachten ist.
   - Später: auch Orte, Beruf oder Notizen, etwa „alle aus Musterstadt“.
   - Beachten: Namen, die zugleich Orte oder Berufe sind, liefern dann mehr
     Zufallstreffer; getrennte Suchfelder (Name, Ort) halten das übersichtlich.
+- **Alphabetische Sortierung**
+  - MVP: Suchtreffer und Listen stehen in Erfassungsreihenfolge.
+  - Später: nach Nachname, ersatzweise Geburtsname, dann Vorname; bei
+    Gleichstand in Erfassungsreihenfolge. Verglichen wird normalisiert wie bei
+    der Suche („Müller“ = „Mueller“), Personen ohne Namen stehen am Ende.
+  - Beachten: muss zum Anzeigenamen passen (`docs/UI_SPEC.md`); dann
+    festlegen, wo Personen ohne Vor- oder Nachnamen einsortiert werden.
+    Sortiert wird in der Domain.
 
 ## Hinweise für die Weiterentwicklung
 
@@ -144,6 +175,12 @@ zu beachten ist.
   Namensspalte die Suche in die Datenbank verlagern. Sie muss beim Schreiben
   aus derselben Domain-Funktion entstehen, damit Suche und Duplikatvergleich
   gleich bleiben.
+- **Prüfen und Speichern in einer Transaktion.** Im MVP prüfen Anlegen und
+  Ändern ohne Transaktion; eine genau dazwischen gelöschte Person meldet die
+  Datenbank als Speicherfehler. Greifen mehrere Benutzer gleichzeitig zu,
+  sollten Prüfen und Speichern gemeinsam in einer Transaktion laufen, sonst
+  können etwa zwei gleichzeitige Änderungen zusammen einen Kreis in der
+  Abstammung schließen.
 - **Mehrbenutzerbetrieb und Erreichbarkeit im Netz.** Bevor die Anwendung über
   `localhost` hinaus erreichbar wird, müssen Anmeldung und Zugriffsrechte
   stehen (siehe `docs/ARCHITECTURE.md`, „Bewusst offene Architekturfragen“).

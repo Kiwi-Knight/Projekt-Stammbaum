@@ -57,8 +57,8 @@ Sie muss:
   spätere Erweiterung);
 - jede Person als **genau einen Knoten** darstellen (stabile Identität); führen
   mehrere Pfade zur selben Person, wird verlinkt oder markiert statt dupliziert;
-- in der Personenbox **nur den Namen** zeigen (ohne erfassten Namen den
-  Platzhalter „N. N.“, siehe „Umgang mit Personen- und Beziehungsdaten“);
+- in der Personenbox **nur den Namen** zeigen, und zwar den Anzeigenamen
+  (siehe „Umgang mit Personen- und Beziehungsdaten“);
   Lebensjahre und alle weiteren Angaben erscheinen im Detailpanel;
 - unvollständige historische Angaben zeigen können, ohne fehlende
   Informationen zu erfinden;
@@ -104,10 +104,35 @@ Die Oberfläche muss mit erweiterten Personendaten sowie unvollständigen oder
 historischen Angaben umgehen können. Sie darf keine scheinbare Präzision
 erzeugen, etwa durch das Ergänzen nicht erfasster Datumsbestandteile.
 
-Eine Person ohne erfassten Namen – weder Vor-, Nach- noch Geburtsname –
-erscheint in beiden Stammbaumansichten mit dem Platzhalter „N. N.“
-(genealogisch für „Name unbekannt“). Der Platzhalter ist reine Darstellung und
-wird nicht gespeichert. Wo nach Datum sortiert wird, gilt die Regel aus
+**Anzeigename.** Eine Person erscheint überall unter demselben Anzeigenamen:
+in den Boxen beider Stammbaumansichten, in Suchtreffern, Listen und
+Meldungen. Er wird zentral aus Vor-, Nach- und Geburtsname gebildet:
+
+| Vorname | Nachname | Geburtsname | Anzeigename |
+| --- | --- | --- | --- |
+| Maria | Schmidt | Müller | Maria Schmidt, geb. Müller |
+| Maria | Schmidt | Schmidt oder – | Maria Schmidt |
+| Maria | – | Müller | Maria, geb. Müller |
+| Maria | – | – | Maria N. N. |
+| – | Schmidt | Müller | N. N. Schmidt, geb. Müller |
+| – | Schmidt | – | N. N. Schmidt |
+| – | – | Müller | N. N., geb. Müller |
+| – | – | – | N. N. |
+
+- Der Geburtsname folgt mit „geb.“, wenn er erfasst ist und vom Nachnamen
+  abweicht. Verglichen wird der gespeicherte Text Zeichen für Zeichen; eine
+  andere Schreibweise („Mueller“ statt „Müller“) erscheint also mit „geb.“.
+- „N. N.“ (genealogisch für „Name unbekannt“) steht für einen fehlenden
+  Vornamen und für einen fehlenden Nachnamen, wenn auch kein Geburtsname
+  erfasst ist. Ist gar kein Name erfasst, erscheint nur „N. N.“.
+- Das Geschlecht spielt für den Anzeigenamen keine Rolle.
+- „N. N.“ und „geb.“ sind reine Darstellung und werden nicht gespeichert.
+- Wie eine Box einen langen Namen umbricht, ist Gestaltung und wird bei der
+  UI-Umsetzung festgelegt.
+
+Suchtreffer und Listen stehen im MVP in der Reihenfolge der Erfassung; eine
+alphabetische Sortierung ist eine spätere Erweiterung. Wo nach Datum sortiert
+wird, gilt die Regel aus
 docs/DOMAIN_MODEL.md: Einträge mit unbekanntem Datum stehen am Ende, ohne dass
 damit eine zeitliche Abfolge behauptet wird.
 
