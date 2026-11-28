@@ -411,6 +411,29 @@ Form. Ein unvollständiger Datensatz wird beim Import mit einer Meldung je
 fehlender Angabe abgelehnt statt still ergänzt; Standardwerte und
 Vorbelegungen gelten nur beim Anlegen.
 
+**Aufbau des Voll-Backups** (entschieden am 28.11.2026): ein JSON-Objekt mit
+der Formatversion `schemaVersion` (eine ganze Zahl, im MVP `1`) und den Listen
+`personen`, `elternKindBeziehungen`, `partnerschaften` und
+`lebensereignisse`. Jeder Datensatz hat genau die Felder und Werte seines
+fachlichen Konzepts; jede Liste steht in Erfassungsreihenfolge. Weitere
+Angaben, etwa ein Erstellungszeitpunkt, gehören im MVP nicht dazu
+(`docs/NACH_MVP.md`). Eine neue Formatversion entsteht nur, wenn sich der
+Aufbau ändert. Ältere Formatversionen bleiben importierbar, damit sich jedes
+Voll-Backup auch mit späteren Versionen der Anwendung wiederherstellen lässt;
+eine neuere oder unbekannte Formatversion wird abgelehnt.
+
+**Prüfung beim Import** (entschieden am 28.11.2026): Der Import prüft jeden
+Datensatz wie das Erfassen über die Anwendung: alle Felder und Werte, jede ID
+nur einmal je Liste, Verweise nur auf Datensätze derselben Datei und die
+blockierenden Regeln aus „Validierung und Warnungen“. Jede
+Eltern-Kind-Beziehung wird dabei gegen die vor ihr stehenden geprüft, als
+würden die Einträge nacheinander angelegt. Gemeldet werden alle gefundenen
+Mängel mit ihrer Fundstelle, zuerst zur Formatversion, dann zu den einzelnen
+Datensätzen, dann zu ihrem Zusammenhang. Erst eine fehlerfreie Datei wird in
+eine leere Datenbank übernommen, ganz oder gar nicht. Warnungen meldet der
+Import nicht erneut: Sie blockieren nie und sind beim Erfassen bereits
+erschienen.
+
 ## Erweiterbarkeit
 
 Das Modell soll spätere Ergänzungen ermöglichen, ohne die vier Grundbegriffe

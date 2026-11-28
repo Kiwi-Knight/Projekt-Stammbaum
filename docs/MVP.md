@@ -61,8 +61,10 @@ ohne sie bereits umzusetzen.
   zu speichern.
 - Daten als vollständige, verlustfreie Sicherung (Voll-Backup) in ein eigenes,
   versioniertes JSON-Format mit stabilen IDs exportieren und **nur in eine leere
-  Datenbank** wieder importieren. Ein Datenschutz-Export mit Maskierung, das
-  Zusammenführen bestehender Bestände und GEDCOM sind spätere Erweiterungen.
+  Datenbank** wieder importieren, im MVP über die Befehle `npm run db:export`
+  und `npm run db:import`. Sichern und Wiederherstellen in der Oberfläche, ein
+  Datenschutz-Export mit Maskierung, das Zusammenführen bestehender Bestände
+  und GEDCOM sind spätere Erweiterungen.
 - Die Anwendung ist im MVP nur über `localhost` erreichbar.
 - Nicht reale, deterministische Beispieldaten für Entwicklung und Tests
   bereitstellen.

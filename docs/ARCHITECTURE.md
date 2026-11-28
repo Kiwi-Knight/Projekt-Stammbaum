@@ -83,6 +83,31 @@ Datenschutzregeln halten.
   erfolgt nur in eine leere Datenbank. Als Austauschformat dient ein eigenes,
   versioniertes JSON-Format mit stabilen IDs; Datenschutz-Export, Merge-Import
   und GEDCOM sind spätere Erweiterungen.
+- **Sichern und Wiederherstellen im MVP** (entschieden am 28.11.2026): Den
+  dokumentierten Weg bilden die Befehle `npm run db:export` und
+  `npm run db:import`. Sie verbinden sich wie `npm run db:seed` über
+  `DATABASE_URL` und nutzen dieselben Anwendungsfälle
+  (`src/application/voll-backup.ts`), auf die später API und Oberfläche
+  aufsetzen. Export und Import in der Oberfläche sind eine spätere Erweiterung
+  (`docs/NACH_MVP.md`).
+  - `db:export` schreibt ohne Angabe eines Ziels nach
+    `sicherungen/stammbaum-JJJJ-MM-TT-HHMMSS.json` (Ortszeit); der Ordner
+    steht in `.gitignore`, damit echte Personendaten nicht ins Repository
+    gelangen. Ein anderer Zielpfad lässt sich angeben. Eine vorhandene Datei
+    wird nie überschrieben, und nach einem Fehler bleibt keine unvollständige
+    Datei zurück. Geschrieben wird UTF-8-JSON mit zwei Leerzeichen Einrückung
+    und abschließendem Zeilenumbruch, sodass derselbe Bestand dieselbe Datei
+    ergibt. Danach weist der Befehl darauf hin, dass die Datei alle Angaben
+    unmaskiert enthält, auch zu lebenden Personen, und wie die Datenbank zu
+    schützen ist.
+  - `db:import` verlangt den Pfad der Datei; ein BOM am Dateianfang wird
+    ignoriert. Ungültiges JSON, jeder Mangel des Voll-Backups und eine
+    nicht-leere Datenbank werden verständlich gemeldet; geschrieben wird dann
+    nichts.
+  - Beide enden bei einem Fehler mit Exit-Code 1 und geben das Passwort aus
+    `DATABASE_URL` nie aus. Zur Wiederherstellung in einer frischen
+    Installation wird wie im README eingerichtet und dann statt der
+    Beispieldaten `npm run db:import -- <datei>` ausgeführt.
 - Beispieldaten (`npm run db:seed`) sind erfunden und deterministisch und
   werden über die Anwendungsfälle angelegt. Wie der Import schreibt der
   Befehl nur in eine leere Datenbank, damit sich Beispieldaten nicht mit
@@ -154,6 +179,13 @@ Diese technischen Festlegungen gelten für das Datenbankschema
   Verbindung bis `pg` 8 noch selbst ein, meldet das aber als veraltet und
   entfernt es mit `pg` 9. Entschieden am 28.11.2026 und als Nachtrag zu P5
   mit P9 umgesetzt (`docs/ROADMAP.md`).
+- **Lesen vom selben Stand:** Mit der Option `nurLesend` führt
+  `Repositories.transaktion` eine nur lesende Transaktion mit der
+  Isolationsstufe „repeatable read“ aus: Alle Zugriffe sehen den Stand vom
+  ersten Zugriff an, auch wenn zugleich anderswo gespeichert wird. So liest der
+  Export eines Voll-Backups, damit die Sicherung keine Verweise ins Leere
+  enthält und sich wieder importieren lässt. In einer bereits laufenden
+  Transaktion bleibt es bei deren Art. Entschieden am 28.11.2026.
 - **Personensuche:** Der Namensvergleich ist eine Domain-Regel (dieselbe
   Normalisierung wie beim Duplikatvergleich). Das Repository filtert deshalb im
   Speicher statt in SQL; für den lokalen Einzelbenutzer-Bestand genügt das.

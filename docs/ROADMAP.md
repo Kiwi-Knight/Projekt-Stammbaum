@@ -358,6 +358,14 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Anlegen über eine zweite Verbindung nicht. Wie der Benutzer Export und
   Import auslöst, ist noch offen; diese Frage und Annahmen zur Bestätigung
   stehen in `docs/OFFENE_PUNKTE.md`.
+- **Nachtrag (28.11.2026):** Die offenen Punkte aus P9 sind entschieden
+  (DOMAIN_MODEL, „Gemeinsame Datenbasis und Darstellung“; ARCHITECTURE,
+  „Datenschutz, Portabilität und spätere Erweiterung“ und „Datenhaltung“);
+  der umgesetzte Stand bleibt unverändert. Neu im MVP sind die Befehle
+  `npm run db:export` und `npm run db:import`, umzusetzen als Nachtrag zu P9
+  vor P10. Export und Import in der Oberfläche, Angaben über das Voll-Backup
+  selbst und ein Prüfbericht für den ganzen Bestand stehen in
+  `docs/NACH_MVP.md`.
 
 ### P10 — API-Routen
 - **Inhalt:** Serverseitige Next.js-Routen, die die Use-Cases aufrufen; Zod-
@@ -365,6 +373,13 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Verify:** Durchstich über die API: Person anlegen → suchen → exportieren.
 - **Abhängigkeit:** P7 (Export-Route zusätzlich P9).
 - **Doku-Kapitel:** ARCHITECTURE (Application, UI-Grenze).
+- **Beachten:** **Zuerst** den Nachtrag zu P9 umsetzen: die Befehle
+  `npm run db:export` (Ziel optional) und `npm run db:import -- <datei>` nach
+  ARCHITECTURE („Datenschutz, Portabilität und spätere Erweiterung“, „Sichern
+  und Wiederherstellen im MVP“), über die Anwendungsfälle aus
+  `src/application/voll-backup.ts` und die Verbindung aus `DATABASE_URL` wie
+  `npm run db:seed`, mit Tests der Fehlerpfade, `sicherungen/` in
+  `.gitignore` und im README dokumentiert. Entschieden am 28.11.2026.
 
 ### P11 — UI: Personenverwaltung
 - **Inhalt:** Formulare zum Anlegen/Bearbeiten (erweiterter Kern inkl.

@@ -114,6 +114,13 @@ zu beachten ist.
     Reihenfolge kein Hinweis.
   - Beachten: braucht den Teildatum-Vergleich; nur eine Warnung, keine
     Datenbereinigung.
+- **Warnungen für den ganzen Bestand**
+  - MVP: Warnungen erscheinen beim Anlegen und Ändern; der Import eines
+    Voll-Backups meldet keine.
+  - Später: ein Prüfbericht über den ganzen Bestand, etwa nach einem Import
+    oder als Liste möglicher Duplikate.
+  - Beachten: dieselben Domain-Funktionen wie beim Erfassen, keine zweite
+    Regel; rein additiv, ohne neue gespeicherte Angaben.
 
 ### Personen
 
@@ -146,6 +153,28 @@ zu beachten ist.
   - Beachten: muss zum Anzeigenamen passen (`docs/UI_SPEC.md`); dann
     festlegen, wo Personen ohne Vor- oder Nachnamen einsortiert werden.
     Sortiert wird in der Domain.
+
+### Sichern und Wiederherstellen
+
+- **Export und Import in der Oberfläche**
+  - MVP: Sichern und Wiederherstellen laufen über die Befehle
+    `npm run db:export` und `npm run db:import`; P10 bietet zusätzlich eine
+    Export-Route.
+  - Später: Schaltflächen zum Herunterladen eines Voll-Backups und zum
+    Wiederherstellen aus einer hochgeladenen Datei.
+  - Beachten: dieselben Anwendungsfälle wie die Befehle, keine zweite
+    Prüfung; die Mängel mit Fundstelle als Liste anzeigen und die Größe
+    hochgeladener Dateien begrenzen. Vor dem Herunterladen darauf hinweisen,
+    dass die Datei alle Angaben unmaskiert enthält, auch zu lebenden Personen.
+    Wiederhergestellt wird weiterhin nur in eine leere Datenbank.
+- **Angaben über das Voll-Backup selbst**
+  - MVP: Die Datei enthält nur `schemaVersion` und die vier Listen; Datum und
+    Uhrzeit stehen im vorgegebenen Dateinamen.
+  - Später: Erstellungszeitpunkt, Anwendungsversion und eine Kennzeichnung der
+    Exportart, spätestens mit dem Datenschutz-Export („reduziert“).
+  - Beachten: Das braucht eine neue Formatversion; Dateien der Version 1
+    bleiben importierbar und gelten als Voll-Backup. Kommen Medien hinzu,
+    gehören auch die Dateien in die Sicherung, etwa als ZIP neben dem JSON.
 
 ### Ansichten
 
@@ -205,6 +234,12 @@ zu beachten ist.
   sollten Prüfen und Speichern gemeinsam in einer Transaktion laufen, sonst
   können etwa zwei gleichzeitige Änderungen zusammen einen Kreis in der
   Abstammung schließen.
+- **Import bei gleichzeitigem Zugriff.** Der Import prüft in seiner
+  Transaktion, ob die Datenbank leer ist, und schreibt dann. Speichert
+  zugleich eine andere Verbindung, bleibt deren Eintrag neben dem Import
+  stehen; ein gleichzeitiger zweiter Import derselben Datei scheitert an den
+  bereits vergebenen IDs. Im lokalen Einzelbetrieb genügt das; im
+  Mehrbenutzerbetrieb sollte der Import die Tabellen für seine Dauer sperren.
 - **Mehrbenutzerbetrieb und Erreichbarkeit im Netz.** Bevor die Anwendung über
   `localhost` hinaus erreichbar wird, müssen Anmeldung und Zugriffsrechte
   stehen (siehe `docs/ARCHITECTURE.md`, „Bewusst offene Architekturfragen“).
