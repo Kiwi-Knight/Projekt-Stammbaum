@@ -152,6 +152,9 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   unbekanntem Geburtsdatum, über Schreibvarianten hinweg und mit
   gekennzeichneten archivierten Personen, Lebend-Status auch bei Sterbe- oder
   Begräbnisort. Neu ist die Warnung bei Verweisen auf archivierte Personen.
+- **Nachtrag (28.11.2026):** Neu ist die Warnung „Art widerspricht Ereignis“
+  (`partnerschaftsart-widerspricht-ereignis`): eine Heirat oder Scheidung bei
+  einer Partnerschaft der Art `Partnerschaft`.
 
 ### P4 — DB-Schema & Migrationen
 - **Inhalt:** Drizzle-Tabellen `person`, `eltern_kind`, `partnerschaft`,
@@ -264,6 +267,14 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   (`warnungenZurPartnerschaftsaenderung`). Use-Case-Tests gegen PGlite in
   `tests/beziehungen-und-ereignisse.test.ts`. Zwei offene Fachfragen und
   Annahmen zur Bestätigung in `docs/OFFENE_PUNKTE.md`.
+- **Nachtrag (28.11.2026):** Fachfragen und Annahmen sind entschieden
+  (DOMAIN_MODEL; technisch ARCHITECTURE, „Anwendungsfälle“). Das Entfernen
+  einer Partnerschaft mit Ereignissen wird jetzt mit der Liste der
+  Ereignis-IDs bestätigt (`bestaetigteLebensereignisIds`) statt mit einem
+  Wahrheitswert; weicht sie vom aktuellen Stand ab, kommt die Rückfrage
+  erneut. Die neue Warnung zur Art (siehe P3) erscheint beim Anlegen und
+  Ändern von Partnerschaften und Lebensereignissen. Mehrere Heiraten in einer
+  Partnerschaft bleiben im MVP ohne Hinweis (`docs/NACH_MVP.md`).
 
 ### P8 — Seed-/Beispieldaten
 - **Inhalt:** Deterministische, nicht-reale Beispieldaten über die Use-Cases;

@@ -532,7 +532,7 @@ describe("Partnerschaft anlegen", () => {
 });
 
 describe("Partnerschaft ändern", () => {
-  it("ändert Art und Status manuell, behält ID und Ereignisse und warnt bei Widerspruch", async () => {
+  it("ändert Art und Status manuell, behält ID und Ereignisse und warnt bei Widerspruch zu Status und Art", async () => {
     const erika = await lege("Erika");
     const max = await lege("Max");
     const ehe = await paar(erika, max, { art: "Ehe", status: "beendet" });
@@ -555,6 +555,13 @@ describe("Partnerschaft ändern", () => {
         code: "partnerschaftsstatus-widerspricht-ereignis",
         meldung:
           "Der Status „bestehend“ widerspricht dem erfassten Ereignis Scheidung (1960). Bitte prüfen; der Status wird nicht automatisch geändert.",
+        partnerschaftId: ehe.id,
+        ereignisIds: [scheidung.id],
+      },
+      {
+        code: "partnerschaftsart-widerspricht-ereignis",
+        meldung:
+          "Die Art „Partnerschaft“ (nicht ehelich) widerspricht dem erfassten Ereignis Scheidung (1960). Bitte prüfen; die Art wird nicht automatisch geändert.",
         partnerschaftId: ehe.id,
         ereignisIds: [scheidung.id],
       },
@@ -693,17 +700,13 @@ describe("Partnerschaft entfernen", () => {
     const andere = await paar(erika, max);
     const andereHeirat = await ereignis(andere, "Heirat", JAHR_1960);
 
-    for (const ohneBestaetigung of [undefined, false]) {
-      expect(
-        fehler(await partnerschaften.entferne(ehe.id, ohneBestaetigung)),
-      ).toStrictEqual({
-        code: "bestaetigung-erforderlich",
-        meldung:
-          "Die Partnerschaft wird nur nach ausdrücklicher Bestätigung entfernt, weil an ihr 2 Lebensereignisse hängen: " +
-          "Heirat (1950) und Scheidung (Datum unbekannt). Sie werden dabei mitentfernt; bisher wurde nichts entfernt.",
-        lebensereignisse: [heirat, scheidung],
-      });
-    }
+    expect(fehler(await partnerschaften.entferne(ehe.id))).toStrictEqual({
+      code: "bestaetigung-erforderlich",
+      meldung:
+        "Die Partnerschaft wird nur nach ausdrücklicher Bestätigung entfernt, weil an ihr 2 Lebensereignisse hängen: " +
+        "Heirat (1950) und Scheidung (Datum unbekannt). Sie werden dabei mitentfernt; bisher wurde nichts entfernt.",
+      lebensereignisse: [heirat, scheidung],
+    });
     expect(await repositories.partnerschaften.alle()).toStrictEqual([
       ehe,
       andere,
@@ -714,7 +717,10 @@ describe("Partnerschaft entfernen", () => {
       andereHeirat,
     ]);
 
-    expect(wert(await partnerschaften.entferne(ehe.id, true))).toStrictEqual({
+    // Die Reihenfolge der bestätigten IDs spielt keine Rolle.
+    expect(
+      wert(await partnerschaften.entferne(ehe.id, [scheidung.id, heirat.id])),
+    ).toStrictEqual({
       partnerschaft: ehe,
       lebensereignisse: [heirat, scheidung],
     });
@@ -732,6 +738,72 @@ describe("Partnerschaft entfernen", () => {
       "Die Partnerschaft wird nur nach ausdrücklicher Bestätigung entfernt, weil an ihr 1 Lebensereignis hängt: " +
         "Trennung (1960). Es wird dabei mitentfernt; bisher wurde nichts entfernt.",
     );
+  });
+
+  it("verlangt eine neue Bestätigung, wenn seit der Rückfrage ein Ereignis hinzugekommen ist", async () => {
+    const ehe = await paar(await lege("Erika"), await lege("Max"));
+    const heirat = await ereignis(ehe, "Heirat", JAHR_1950);
+    // Die Rückfrage nennt nur die Heirat; danach kommt eine Scheidung hinzu.
+    expect(fehler(await partnerschaften.entferne(ehe.id))).toMatchObject({
+      code: "bestaetigung-erforderlich",
+      lebensereignisse: [heirat],
+    });
+    const scheidung = await ereignis(ehe, "Scheidung", JAHR_1960);
+
+    expect(
+      fehler(await partnerschaften.entferne(ehe.id, [heirat.id])),
+    ).toStrictEqual({
+      code: "bestaetigung-erforderlich",
+      meldung:
+        "Die Bestätigung passt nicht zum aktuellen Stand; bisher wurde nichts entfernt. " +
+        "An der Partnerschaft hängen 2 Lebensereignisse: Heirat (1950) und Scheidung (1960). " +
+        "Sie werden beim Entfernen mitentfernt und müssen dafür neu bestätigt werden.",
+      lebensereignisse: [heirat, scheidung],
+    });
+    expect(await repositories.partnerschaften.alle()).toStrictEqual([ehe]);
+    expect(await repositories.lebensereignisse.alle()).toStrictEqual([
+      heirat,
+      scheidung,
+    ]);
+  });
+
+  it("verlangt eine neue Bestätigung, wenn seit der Rückfrage ein Ereignis weggefallen ist", async () => {
+    const ehe = await paar(await lege("Erika"), await lege("Max"));
+    const heirat = await ereignis(ehe, "Heirat", JAHR_1950);
+    const scheidung = await ereignis(ehe, "Scheidung", JAHR_1960);
+    wert(await ereignisse.entferne(scheidung.id));
+
+    expect(
+      fehler(await partnerschaften.entferne(ehe.id, [heirat.id, scheidung.id])),
+    ).toStrictEqual({
+      code: "bestaetigung-erforderlich",
+      meldung:
+        "Die Bestätigung passt nicht zum aktuellen Stand; bisher wurde nichts entfernt. " +
+        "An der Partnerschaft hängt 1 Lebensereignis: Heirat (1950). " +
+        "Es wird beim Entfernen mitentfernt und muss dafür neu bestätigt werden.",
+      lebensereignisse: [heirat],
+    });
+    expect(await repositories.lebensereignisse.alle()).toStrictEqual([heirat]);
+  });
+
+  it("behandelt eine leere Bestätigung bei vorhandenen Ereignissen als veraltet", async () => {
+    const ehe = await paar(await lege("Erika"), await lege("Max"));
+    const heirat = await ereignis(ehe, "Heirat", JAHR_1950);
+
+    expect(fehler(await partnerschaften.entferne(ehe.id, []))).toMatchObject({
+      code: "bestaetigung-erforderlich",
+      lebensereignisse: [heirat],
+    });
+    expect(await repositories.partnerschaften.alle()).toStrictEqual([ehe]);
+  });
+
+  it("entfernt ohne Ereignisse auch dann, wenn eine Bestätigung angegeben ist", async () => {
+    const ehe = await paar(await lege("Erika"), await lege("Max"));
+
+    expect(
+      wert(await partnerschaften.entferne(ehe.id, [uuid(98)])),
+    ).toStrictEqual({ partnerschaft: ehe, lebensereignisse: [] });
+    expect(await repositories.partnerschaften.alle()).toEqual([]);
   });
 
   it("entfernt ganz oder gar nicht: Scheitert ein Schritt, bleiben Partnerschaft und Ereignisse erhalten", async () => {
@@ -757,7 +829,7 @@ describe("Partnerschaft entfernen", () => {
     await expect(
       erstellePartnerschaftsverwaltung({ repositories: mitAbbruch }).entferne(
         ehe.id,
-        true,
+        [heirat.id, scheidung.id],
       ),
     ).rejects.toThrow("Verbindung unterbrochen");
     expect(await repositories.partnerschaften.alle()).toStrictEqual([ehe]);
@@ -771,33 +843,48 @@ describe("Partnerschaft entfernen", () => {
     const erika = await lege("Erika");
     const max = await lege("Max");
     const ehe = await paar(erika, max);
-    await ereignis(ehe, "Heirat", JAHR_1950);
+    const heirat = await ereignis(ehe, "Heirat", JAHR_1950);
 
     expect(fehler(await personen.loesche(max.id)).code).toBe(
       "verweise-bestehen",
     );
-    wert(await partnerschaften.entferne(ehe.id, true));
+    wert(await partnerschaften.entferne(ehe.id, [heirat.id]));
     expect(wert(await personen.loesche(max.id))).toStrictEqual(max);
   });
 
   it("meldet eine ungültige Bestätigung, eine ungültige ID und eine nicht erfasste Partnerschaft", async () => {
     const ehe = await paar(await lege("Erika"), await lege("Max"));
-    const meldung =
-      "Die Angabe „Lebensereignisse mitentfernen“ muss true oder false sein.";
+    const keineListe =
+      "Die Angabe „bestätigte Lebensereignisse“ muss eine Liste von Lebensereignis-IDs sein.";
+    const keineId =
+      "Die Angabe „ID eines bestätigten Lebensereignisses“ muss eine UUID in Kleinbuchstaben sein (Format xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx).";
 
-    expect(fehler(await partnerschaften.entferne(ehe.id, "ja"))).toStrictEqual({
+    for (const ungueltig of [true, "ja", null]) {
+      expect(
+        fehler(await partnerschaften.entferne(ehe.id, ungueltig)),
+      ).toStrictEqual({
+        code: "ungueltige-eingabe",
+        meldung: `Die Partnerschaft kann nicht entfernt werden. ${keineListe}`,
+        eingabefehler: [
+          { feld: "bestaetigteLebensereignisIds", meldung: keineListe },
+        ],
+      });
+    }
+    expect(
+      fehler(await partnerschaften.entferne(ehe.id, [uuid(98), "ABC"])),
+    ).toStrictEqual({
       code: "ungueltige-eingabe",
-      meldung: `Die Partnerschaft kann nicht entfernt werden. ${meldung}`,
-      eingabefehler: [{ feld: "mitLebensereignissen", meldung }],
+      meldung: `Die Partnerschaft kann nicht entfernt werden. ${keineId}`,
+      eingabefehler: [
+        { feld: "bestaetigteLebensereignisIds.1", meldung: keineId },
+      ],
     });
     expect(fehler(await partnerschaften.entferne("ABC"))).toStrictEqual({
       code: "ungueltige-eingabe",
       meldung: `Die Partnerschaft kann nicht entfernt werden. ${MELDUNG_ID}`,
       eingabefehler: [{ feld: "id", meldung: MELDUNG_ID }],
     });
-    expect(
-      fehler(await partnerschaften.entferne(uuid(99), true)),
-    ).toStrictEqual({
+    expect(fehler(await partnerschaften.entferne(uuid(99), []))).toStrictEqual({
       code: "nicht-gefunden",
       meldung: `Die Partnerschaft kann nicht entfernt werden. Es ist keine Partnerschaft mit der ID ${uuid(99)} erfasst.`,
     });
@@ -910,6 +997,35 @@ describe("Lebensereignis anlegen", () => {
     expect((await repositories.partnerschaften.finde(ehe.id))?.status).toBe(
       "bestehend",
     );
+  });
+
+  it("speichert eine Heirat trotz der Art „Partnerschaft“ und warnt", async () => {
+    const partnerschaft = await paar(await lege("Erika"), await lege("Max"), {
+      art: "Partnerschaft",
+      status: "unbekannt",
+    });
+
+    const { lebensereignis, warnungen } = wert(
+      await ereignisse.legeAn({
+        typ: "Heirat",
+        partnerschaftId: partnerschaft.id,
+        datum: JAHR_1960,
+      }),
+    );
+
+    expect(warnungen).toMatchObject([
+      {
+        code: "partnerschaftsart-widerspricht-ereignis",
+        partnerschaftId: partnerschaft.id,
+        ereignisIds: [lebensereignis.id],
+      },
+    ]);
+    expect(
+      await repositories.lebensereignisse.finde(lebensereignis.id),
+    ).toStrictEqual(lebensereignis);
+    expect(
+      (await repositories.partnerschaften.finde(partnerschaft.id))?.art,
+    ).toBe("Partnerschaft");
   });
 });
 

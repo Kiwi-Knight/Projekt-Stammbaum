@@ -13,21 +13,26 @@
  *   Partnerschaften derselben Personen sind erlaubt (Wiederheirat = eine neue
  *   Partnerschaft).
  * - Warnungen blockieren nie: Die Partnerschaft wird gespeichert, und die
- *   Warnungen (Status im Widerspruch zu Ereignissen, Verweis auf eine
- *   archivierte Person, beim Ändern zusätzlich eine ausgetauschte Person)
- *   kommen mit dem Ergebnis zurück. Der Status wird nur manuell gesetzt.
+ *   Warnungen (Status oder Art im Widerspruch zu Ereignissen, Verweis auf
+ *   eine archivierte Person, beim Ändern zusätzlich eine ausgetauschte
+ *   Person) kommen mit dem Ergebnis zurück. Status und Art werden nur manuell
+ *   gesetzt.
  * - Ändern übernimmt nur die angegebenen Angaben: Art, Status und die beiden
  *   Personen. ID und verknüpfte Lebensereignisse bleiben erhalten.
  * - Entfernen nimmt die Lebensereignisse der Partnerschaft nur nach
  *   ausdrücklicher Bestätigung mit, und zwar ganz oder gar nicht: Erst werden
  *   die Ereignisse, dann die Partnerschaft entfernt, in einer Transaktion.
- *   Ohne Bestätigung bleibt alles erhalten, und das Ergebnis nennt die
- *   Ereignisse.
+ *   Bestätigt wird mit der Liste der IDs der Ereignisse, die mitentfernt
+ *   werden dürfen. Fehlt sie oder weicht sie vom aktuellen Stand ab, bleibt
+ *   alles erhalten, und das Ergebnis nennt die aktuellen Ereignisse. Ohne
+ *   Ereignisse braucht das Entfernen keine Bestätigung.
  */
 
 import {
   beschreibeLebensereignis,
   type Lebensereignis,
+  type LebensereignisId,
+  lebensereignisIdListeSchema,
 } from "@/domain/lebensereignis";
 import {
   aenderePartnerschaft,
@@ -38,7 +43,6 @@ import {
   type PartnerschaftId,
   partnerschaftIdSchema,
 } from "@/domain/partnerschaft";
-import { wahrheitswertSchema } from "@/domain/schema-bausteine";
 import { pruefePartnerschaft } from "@/domain/validierung";
 import {
   type Warnung,
@@ -75,12 +79,16 @@ export interface EntferntePartnerschaft {
 
 /**
  * An der Partnerschaft hängen Lebensereignisse, und ihr Mitentfernen ist
- * nicht bestätigt. Es wurde nichts entfernt.
+ * nicht bestätigt, oder die Bestätigung passt nicht zum aktuellen Stand. Es
+ * wurde nichts entfernt.
  */
 export interface BestaetigungErforderlich {
   readonly code: "bestaetigung-erforderlich";
   readonly meldung: string;
-  /** Die Ereignisse, die mitentfernt würden, in Erfassungsreihenfolge. */
+  /**
+   * Die Ereignisse, die mitentfernt würden, in Erfassungsreihenfolge. Ihre
+   * IDs sind die Bestätigung für einen erneuten Aufruf.
+   */
   readonly lebensereignisse: readonly Lebensereignis[];
 }
 
@@ -100,12 +108,13 @@ export interface Partnerschaftsverwaltung {
   >;
   /**
    * Entfernt eine Partnerschaft. Hängen Lebensereignisse an ihr, werden sie
-   * nur mit `mitLebensereignissen = true` mitentfernt; sonst bleibt alles
-   * erhalten, und es kommt der Fehler „bestaetigung-erforderlich“.
+   * nur mitentfernt, wenn `bestaetigteLebensereignisIds` genau ihre IDs nennt
+   * (Reihenfolge beliebig); sonst bleibt alles erhalten, und es kommt der
+   * Fehler „bestaetigung-erforderlich“ mit den aktuellen Ereignissen.
    */
   entferne(
     id: unknown,
-    mitLebensereignissen?: unknown,
+    bestaetigteLebensereignisIds?: unknown,
   ): Promise<
     Ergebnis<
       EntferntePartnerschaft,
@@ -202,19 +211,26 @@ export function erstellePartnerschaftsverwaltung(
         : erfolg({ partnerschaft: gespeichert, warnungen });
     },
 
-    async entferne(id, mitLebensereignissen = false) {
+    async entferne(id, bestaetigteLebensereignisIds) {
       const einleitung = "Die Partnerschaft kann nicht entfernt werden.";
       const geprueftId = pruefeId(id, einleitung);
       if (!geprueftId.ok) {
         return geprueftId;
       }
-      const bestaetigt = pruefeEingabe(
-        wahrheitswertSchema("Lebensereignisse mitentfernen"),
-        mitLebensereignissen,
-        { einleitung, feld: "mitLebensereignissen" },
-      );
-      if (!bestaetigt.ok) {
-        return bestaetigt;
+      let bestaetigt: ReadonlySet<LebensereignisId> | undefined;
+      if (bestaetigteLebensereignisIds !== undefined) {
+        const geprueft = pruefeEingabe(
+          lebensereignisIdListeSchema(
+            "bestätigte Lebensereignisse",
+            "ID eines bestätigten Lebensereignisses",
+          ),
+          bestaetigteLebensereignisIds,
+          { einleitung, feld: "bestaetigteLebensereignisIds" },
+        );
+        if (!geprueft.ok) {
+          return geprueft;
+        }
+        bestaetigt = new Set(geprueft.wert);
       }
       return repositories.transaktion(
         async (
@@ -236,8 +252,16 @@ export function erstellePartnerschaftsverwaltung(
           const lebensereignisse = await tx.lebensereignisse.zuPartnerschaft(
             partnerschaft.id,
           );
-          if (lebensereignisse.length > 0 && !bestaetigt.wert) {
-            return fehlschlag(bestaetigungErforderlich(lebensereignisse));
+          if (
+            lebensereignisse.length > 0 &&
+            !genauDiese(bestaetigt, lebensereignisse)
+          ) {
+            return fehlschlag(
+              bestaetigungErforderlich(
+                lebensereignisse,
+                bestaetigt !== undefined,
+              ),
+            );
           }
           for (const ereignis of lebensereignisse) {
             await tx.lebensereignisse.loesche(ereignis.id);
@@ -250,20 +274,44 @@ export function erstellePartnerschaftsverwaltung(
   };
 }
 
+/**
+ * Ob die Bestätigung genau die erfassten Ereignisse nennt, nicht mehr und
+ * nicht weniger. Ein Ereignis, das seit der Rückfrage hinzugekommen oder
+ * weggefallen ist, verlangt eine erneute Bestätigung.
+ */
+function genauDiese(
+  bestaetigt: ReadonlySet<LebensereignisId> | undefined,
+  lebensereignisse: readonly Lebensereignis[],
+): boolean {
+  return (
+    bestaetigt !== undefined &&
+    bestaetigt.size === lebensereignisse.length &&
+    lebensereignisse.every((ereignis) => bestaetigt.has(ereignis.id))
+  );
+}
+
 function bestaetigungErforderlich(
   lebensereignisse: readonly Lebensereignis[],
+  bestaetigungVeraltet: boolean,
 ): BestaetigungErforderlich {
-  const anzahl = lebensereignisse.length;
+  const einzahl = lebensereignisse.length === 1;
   const texte = lebensereignisse.map(beschreibeLebensereignis);
-  const aufzaehlung =
-    texte.length === 1
-      ? texte[0]
-      : `${texte.slice(0, -1).join(", ")} und ${texte.at(-1)}`;
+  const aufzaehlung = einzahl
+    ? texte[0]
+    : `${texte.slice(0, -1).join(", ")} und ${texte.at(-1)}`;
+  const ereignisse = einzahl
+    ? "1 Lebensereignis"
+    : `${lebensereignisse.length} Lebensereignisse`;
+  const haengt = einzahl ? "hängt" : "hängen";
+  const wird = einzahl ? "Es wird" : "Sie werden";
   return {
     code: "bestaetigung-erforderlich",
-    meldung:
-      `Die Partnerschaft wird nur nach ausdrücklicher Bestätigung entfernt, weil an ihr ${anzahl === 1 ? "1 Lebensereignis hängt" : `${anzahl} Lebensereignisse hängen`}: ${aufzaehlung}. ` +
-      `${anzahl === 1 ? "Es wird" : "Sie werden"} dabei mitentfernt; bisher wurde nichts entfernt.`,
+    meldung: bestaetigungVeraltet
+      ? "Die Bestätigung passt nicht zum aktuellen Stand; bisher wurde nichts entfernt. " +
+        `An der Partnerschaft ${haengt} ${ereignisse}: ${aufzaehlung}. ` +
+        `${wird} beim Entfernen mitentfernt und ${einzahl ? "muss" : "müssen"} dafür neu bestätigt werden.`
+      : `Die Partnerschaft wird nur nach ausdrücklicher Bestätigung entfernt, weil an ihr ${ereignisse} ${haengt}: ${aufzaehlung}. ` +
+        `${wird} dabei mitentfernt; bisher wurde nichts entfernt.`,
     lebensereignisse,
   };
 }

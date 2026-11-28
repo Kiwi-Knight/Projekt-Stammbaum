@@ -24,6 +24,7 @@ import {
   angegebeneAngaben,
   auswahlSchema,
   type Fehlerfunktion,
+  feldFehler,
   idSchema,
   objektFehler,
 } from "./schema-bausteine";
@@ -49,6 +50,24 @@ export function lebensereignisIdSchema(bezeichnung = "ID") {
 export type LebensereignisId = z.output<
   ReturnType<typeof lebensereignisIdSchema>
 >;
+
+/**
+ * Schema für eine Liste von Lebensereignis-IDs, etwa die beim Entfernen einer
+ * Partnerschaft bestätigten Ereignisse. `bezeichnung` benennt die Liste,
+ * `eintrag` einen einzelnen Eintrag; eine ungültige ID wird mit ihrer
+ * Position im Pfad gemeldet.
+ */
+export function lebensereignisIdListeSchema(
+  bezeichnung: string,
+  eintrag: string,
+) {
+  return z.array(lebensereignisIdSchema(eintrag), {
+    error: feldFehler(
+      bezeichnung,
+      `Die Angabe „${bezeichnung}“ muss eine Liste von Lebensereignis-IDs sein.`,
+    ),
+  });
+}
 
 export interface Lebensereignis {
   readonly id: LebensereignisId;

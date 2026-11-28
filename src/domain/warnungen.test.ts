@@ -617,12 +617,13 @@ describe("warnungenZurPartnerschaft", () => {
     it.each(PARTNERSCHAFT_ARTEN)(
       "warnt bei einer Scheidung unabhängig von der Art („%s“)",
       (art) => {
+        // Bei der Art „Partnerschaft“ kommt die Warnung zur Art hinzu.
         expect(
           warnungenZurPartnerschaft(
             partnerschaft("bestehend", art),
             mitEreignissen(SCHEIDUNG),
           ).map((warnung) => warnung.code),
-        ).toEqual(["partnerschaftsstatus-widerspricht-ereignis"]);
+        ).toContain("partnerschaftsstatus-widerspricht-ereignis");
       },
     );
 
@@ -686,12 +687,13 @@ describe("warnungenZurPartnerschaft", () => {
     it.each<PartnerschaftStatus>(["beendet", "unbekannt"])(
       "warnt nicht beim Status „%s“ mit Scheidung oder Trennung",
       (status) => {
+        // Es bleibt nur die Warnung zur Art (Heirat und Scheidung).
         expect(
           warnungenZurPartnerschaft(
             partnerschaft(status, "Partnerschaft"),
             mitEreignissen(HEIRAT, TRENNUNG, SCHEIDUNG),
-          ),
-        ).toEqual([]);
+          ).map((warnung) => warnung.code),
+        ).toEqual(["partnerschaftsart-widerspricht-ereignis"]);
       },
     );
 
@@ -709,6 +711,82 @@ describe("warnungenZurPartnerschaft", () => {
           mitEreignissen(HEIRAT, SCHEIDUNG, wiederheirat),
         ),
       ).toEqual([]);
+    });
+  });
+
+  describe("Art im Widerspruch zu Ereignissen", () => {
+    it("warnt bei einer Heirat, wenn die Art „Partnerschaft“ ist", () => {
+      expect(
+        warnungenZurPartnerschaft(
+          partnerschaft("unbekannt", "Partnerschaft"),
+          mitEreignissen(HEIRAT),
+        ),
+      ).toEqual([
+        {
+          code: "partnerschaftsart-widerspricht-ereignis",
+          meldung:
+            "Die Art „Partnerschaft“ (nicht ehelich) widerspricht dem erfassten Ereignis Heirat (1970). Bitte prüfen; die Art wird nicht automatisch geändert.",
+          partnerschaftId: PARTNERSCHAFT_ID,
+          ereignisIds: [HEIRAT.id],
+        },
+      ]);
+    });
+
+    it("nennt Heirat und Scheidung, aber keine Trennung", () => {
+      expect(
+        warnungenZurPartnerschaft(
+          partnerschaft("beendet", "Partnerschaft"),
+          mitEreignissen(HEIRAT, TRENNUNG, SCHEIDUNG),
+        ),
+      ).toEqual([
+        expect.objectContaining({
+          meldung:
+            "Die Art „Partnerschaft“ (nicht ehelich) widerspricht den erfassten Ereignissen Heirat (1970) und Scheidung (März 1980). Bitte prüfen; die Art wird nicht automatisch geändert.",
+          ereignisIds: [HEIRAT.id, SCHEIDUNG.id],
+        }),
+      ]);
+    });
+
+    it("warnt nicht bei einer Trennung allein", () => {
+      expect(
+        warnungenZurPartnerschaft(
+          partnerschaft("beendet", "Partnerschaft"),
+          mitEreignissen(TRENNUNG),
+        ),
+      ).toEqual([]);
+    });
+
+    it.each<PartnerschaftArt>(["Ehe", "unbekannt"])(
+      "warnt nicht, wenn die Art „%s“ ist",
+      (art) => {
+        expect(
+          warnungenZurPartnerschaft(
+            partnerschaft("beendet", art),
+            mitEreignissen(HEIRAT, SCHEIDUNG),
+          ),
+        ).toEqual([]);
+      },
+    );
+
+    it("berücksichtigt nur Ereignisse dieser Partnerschaft", () => {
+      expect(
+        warnungenZurPartnerschaft(
+          partnerschaft("unbekannt", "Partnerschaft", WIEDERHEIRAT_ID),
+          mitEreignissen(HEIRAT, SCHEIDUNG),
+        ),
+      ).toEqual([]);
+    });
+
+    it("liefert Status- und Artwarnung gemeinsam, den Status zuerst", () => {
+      expect(
+        warnungenZurPartnerschaft(
+          partnerschaft("bestehend", "Partnerschaft"),
+          mitEreignissen(SCHEIDUNG),
+        ).map((warnung) => warnung.code),
+      ).toEqual([
+        "partnerschaftsstatus-widerspricht-ereignis",
+        "partnerschaftsart-widerspricht-ereignis",
+      ]);
     });
   });
 

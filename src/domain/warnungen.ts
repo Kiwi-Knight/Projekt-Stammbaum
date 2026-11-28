@@ -52,6 +52,13 @@ export type Warnung =
       readonly ereignisIds: readonly LebensereignisId[];
     }
   | {
+      readonly code: "partnerschaftsart-widerspricht-ereignis";
+      readonly meldung: string;
+      readonly partnerschaftId: PartnerschaftId;
+      /** Die Ereignisse, denen die Art widerspricht. */
+      readonly ereignisIds: readonly LebensereignisId[];
+    }
+  | {
       readonly code: "lebend-trotz-todesangaben";
       readonly meldung: string;
       readonly personId: PersonId;
@@ -175,10 +182,10 @@ export function warnungenZurElternKindBeziehung(
 }
 
 /**
- * Warnungen zu einer Partnerschaft: Der manuell gesetzte Status widerspricht
- * den erfassten Ereignissen (z. B. „bestehend“ trotz Scheidung), oder eine
- * beteiligte Person ist archiviert. Der Status wird nicht aus Ereignissen
- * abgeleitet.
+ * Warnungen zu einer Partnerschaft: Der manuell gesetzte Status oder die Art
+ * widerspricht den erfassten Ereignissen (z. B. „bestehend“ trotz Scheidung,
+ * nicht ehelich trotz Heirat), oder eine beteiligte Person ist archiviert.
+ * Status und Art werden nicht aus Ereignissen abgeleitet.
  */
 export function warnungenZurPartnerschaft(
   partnerschaft: Partnerschaft,
@@ -186,6 +193,7 @@ export function warnungenZurPartnerschaft(
 ): Warnung[] {
   return [
     ...statusWiderspruch(partnerschaft, bestand.lebensereignisse),
+    ...artWiderspruch(partnerschaft, bestand.lebensereignisse),
     ...archivierteBeteiligte(partnerschaft, bestand.archiviertePersonIds),
   ];
 }
@@ -431,6 +439,51 @@ function widersprichtBestehend(
     case "Trennung":
       return art === "Partnerschaft";
     case "Heirat":
+      return false;
+  }
+}
+
+/**
+ * Die Art „Partnerschaft“ (nicht ehelich) widerspricht einer Heirat und einer
+ * Scheidung, etwa weil die Art nach der Heirat nicht angepasst wurde. Bei
+ * unbekannter Art wird keine Art unterstellt. Berücksichtigt werden nur
+ * Ereignisse dieser Partnerschaft.
+ */
+function artWiderspruch(
+  partnerschaft: Partnerschaft,
+  lebensereignisse: readonly Lebensereignis[],
+): Warnung[] {
+  if (partnerschaft.art !== "Partnerschaft") {
+    return [];
+  }
+  const widersprechende = lebensereignisse.filter(
+    (ereignis) =>
+      ereignis.partnerschaftId === partnerschaft.id &&
+      setztEheVoraus(ereignis.typ),
+  );
+  if (widersprechende.length === 0) {
+    return [];
+  }
+  const einzahl = widersprechende.length === 1;
+  return [
+    {
+      code: "partnerschaftsart-widerspricht-ereignis",
+      meldung:
+        `Die Art „Partnerschaft“ (nicht ehelich) widerspricht ${einzahl ? "dem erfassten Ereignis" : "den erfassten Ereignissen"} ` +
+        `${aufzaehlen(widersprechende.map(beschreibeLebensereignis))}. Bitte prüfen; die Art wird nicht automatisch geändert.`,
+      partnerschaftId: partnerschaft.id,
+      ereignisIds: widersprechende.map((ereignis) => ereignis.id),
+    },
+  ];
+}
+
+/** Ob ein Ereignis eine Ehe voraussetzt; eine Trennung gibt es in jeder Art. */
+function setztEheVoraus(typ: LebensereignisTyp): boolean {
+  switch (typ) {
+    case "Heirat":
+    case "Scheidung":
+      return true;
+    case "Trennung":
       return false;
   }
 }
