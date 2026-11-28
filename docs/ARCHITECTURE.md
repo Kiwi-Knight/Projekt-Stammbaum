@@ -109,14 +109,39 @@ Diese technischen Festlegungen gelten für das Datenbankschema
   Primär- und Fremdschlüssel. Wertelisten, Selbstbezug, Zyklen und „zwei
   verschiedene Personen“ prüft ausschließlich die Domain; ein neuer Auswahlwert
   braucht so keine Migration. Deshalb wird nur über die Anwendungsfälle
-  geschrieben, und die Repositories prüfen gelesene Datensätze mit den
-  Domain-Schemas.
-- **Löschen:** Alle Verweise sind eingeschränkt (`ON DELETE RESTRICT`); nichts
-  wird automatisch mitgelöscht. Einen blockierten Löschversuch meldet die
-  Datenbank mit SQLSTATE `23001`. Welche Verweise ein Löschen blockieren,
-  ermittelt die Anwendung für das geführte Löschen selbst.
+  geschrieben, und die Repositories prüfen gelesene und zu schreibende
+  Datensätze mit den Domain-Schemas. So gelangt kein ungültiger Wert in die
+  Datenbank, an dem später jedes Lesen einer Liste scheitern würde.
+- **Löschen:** Alle Verweise sind eingeschränkt (`ON DELETE RESTRICT`); die
+  Datenbank löscht nie automatisch mit. Einen blockierten Löschversuch meldet
+  sie mit SQLSTATE `23001`. Welche Verweise ein Löschen blockieren, ermittelt
+  die Anwendung für das geführte Löschen selbst. Wo die Fachregeln ein
+  gemeinsames Entfernen vorsehen (Partnerschaft samt Lebensereignissen nach
+  Bestätigung), entfernt der Anwendungsfall die abhängigen Datensätze
+  ausdrücklich und in einer Transaktion.
 - **Partnerschaft:** Die beiden Personen stehen in den Spalten `person_1_id`
   und `person_2_id`; die Nummerierung hat keine fachliche Bedeutung.
+- **Erfassungsreihenfolge:** Jede Tabelle hat die technische Spalte
+  `laufnummer`. Beim Anlegen zieht das Repository den nächsten Wert aus der
+  Sequenz `laufnummer_seq`; die Spalte hat keinen Standardwert, und
+  Aktualisieren ändert sie nicht. Die Repositories liefern alle Listen nach ihr
+  sortiert, die Domain behält diese Reihenfolge bei. Die Laufnummer gehört
+  weder zu den Domain-Typen noch ins Austauschformat: Der Export schreibt jede
+  Liste in dieser Reihenfolge, der Import legt die Einträge in dieser
+  Reihenfolge an. Eine Sequenz statt „höchste Nummer + 1“, weil sie auch bei
+  gleichzeitigem Anlegen eindeutige Werte liefert; ein Erfassungszeitpunkt
+  schied aus, weil gleichzeitig angelegte Einträge dieselbe Zeit tragen können.
+- **Repositories:** Die Application-Schicht definiert die Schnittstellen
+  (`src/application/repositories.ts`), die Infrastructure setzt sie mit Drizzle
+  um (`src/infrastructure/db/repositories.ts`), lauffähig mit node-postgres und
+  PGlite. „Nicht gefunden“ ist ein Rückgabewert; verletzt ein Zugriff die
+  Datenhaltung (ID schon vergeben, Verweis ins Leere, Löschen trotz Verweisen,
+  ungültige Angaben oder ein ungültiger gespeicherter Datensatz), meldet das
+  Repository einen `Speicherfehler` mit Code und verständlicher Meldung.
+  `Repositories.transaktion` führt mehrere Zugriffe ganz oder gar nicht aus.
+- **Personensuche:** Der Namensvergleich ist eine Domain-Regel (dieselbe
+  Normalisierung wie beim Duplikatvergleich). Das Repository filtert deshalb im
+  Speicher statt in SQL; für den lokalen Einzelbenutzer-Bestand genügt das.
 
 ## Qualitäts- und Entscheidungsstrategie
 
@@ -124,6 +149,11 @@ Diese technischen Festlegungen gelten für das Datenbankschema
 - Jede Aufgabe benennt betroffene Dateien, Akzeptanzkriterien und eine passende
   Prüfung.
 - Domain- und Repository-Logik werden vor der UI geprüft.
+- Migrations- und Repository-Tests laufen gegen PGlite (PostgreSQL als
+  WebAssembly im Arbeitsspeicher): ohne Docker und Zugangsdaten,
+  deterministisch, und ohne echte Daten berühren zu können. Tests verwenden nie
+  `DATABASE_URL`. Dass die Repositories auch eine Verbindung über node-postgres
+  annehmen, prüft die Typprüfung.
 - Technische Entscheidungen stehen in dieser Datei; fachliche Regeln und
   offene Fachentscheidungen stehen im Domänenmodell.
 - Nach jedem Meilenstein werden Status, offene Entscheidungen und das nächste

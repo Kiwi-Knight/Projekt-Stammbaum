@@ -94,6 +94,16 @@ expliziter Schritt; es wird blockiert bzw. warnt, solange noch Beziehungen oder
 Ereignisse auf die Person zeigen. Bestehende Verweise dürfen durch Archivieren
 oder Löschen nicht stillschweigend zerstört werden.
 
+Die **Suche** findet Personen über ihre Namen: Jedes Wort des Suchbegriffs muss
+im Vor-, Nach- oder Geburtsnamen vorkommen, auch als Teil davon; „erika muster“
+findet also „Erika Musterfrau“. Verglichen wird normalisiert wie beim
+Duplikatvergleich (siehe Abschnitt „Validierung und Warnungen“): „Mueller“
+findet „Müller“, „Rene“ findet „René“. Archivierte Personen werden gefunden und
+als archiviert gekennzeichnet. Ein leerer Suchbegriff liefert alle Personen. Im
+MVP durchsucht die Suche nur die Namen, und die Treffer stehen in der
+Reihenfolge ihrer Erfassung; eine alphabetische Sortierung wird zusammen mit der
+Zusammensetzung des Anzeigenamens festgelegt.
+
 ### Eltern-Kind-Beziehung
 
 Eine Eltern-Kind-Beziehung ordnet eine Elternperson und eine Kindperson als
@@ -166,6 +176,17 @@ bilden ein Paar **ohne Rollen**; ihre Reihenfolge hat keine fachliche
 Bedeutung. Art und Status einer neuen Partnerschaft sind mit `unbekannt`
 **vorbelegt**.
 
+Beim **Ändern** einer Partnerschaft sind Art, Status und die beiden Personen
+änderbar; die ID und die verknüpften Lebensereignisse bleiben erhalten. Eine
+falsch gewählte Person lässt sich so in einem Schritt korrigieren. Wird bei
+einer Partnerschaft mit Ereignissen eine Person ausgetauscht, erscheint eine
+Warnung (siehe Abschnitt „Validierung und Warnungen“).
+
+Eine Partnerschaft lässt sich **entfernen**. Hängen Lebensereignisse an ihr,
+werden sie nach ausdrücklicher Bestätigung im selben Schritt mitentfernt: ganz
+oder gar nicht. Das ist eine bewusste Ausnahme; beim Löschen einer Person wird
+weiterhin nichts automatisch mitgelöscht.
+
 Wichtig für die Vermeidung von Doppelpflege: **Datumsfakten wie Heirat,
 Scheidung oder Trennung leben nicht an der Partnerschaft selbst, sondern
 ausschließlich als verknüpfte Lebensereignisse** (siehe unten). Die
@@ -191,6 +212,13 @@ partnerschaftsbezogener Ereignistypen: `Heirat`, `Scheidung`, `Trennung`. Ein
 solches Ereignis ist mit genau einer Partnerschaft verknüpft und trägt sein
 Datum als Teildatum. Geburt und Tod sind im MVP **keine** Ereignisse, sondern
 Personenfelder (siehe Abschnitt Person).
+
+Ein Lebensereignis lässt sich **ändern** und **entfernen**. Änderbar sind Typ
+und Datum; die Zuordnung zur Partnerschaft bleibt fest. Ein falsch zugeordnetes
+Ereignis wird entfernt und bei der richtigen Partnerschaft neu angelegt. Weil
+nichts auf ein Ereignis verweist, ist das Entfernen jederzeit möglich. Die
+Warnung zum Partnerschaftsstatus richtet sich stets nach den aktuell erfassten
+Ereignissen.
 
 Die Ereignis-Entität bleibt generisch, sodass weitere Ereignistypen,
 Beteiligungen, Orte, Quellen und Freitextangaben später ergänzt werden können,
@@ -311,6 +339,12 @@ Prüfung unberücksichtigt, damit sie sich nicht selbst als Konflikt meldet.
   Partnerschaft darf auf eine archivierte Person verweisen; die Warnung weist
   darauf hin, dass die Person erst nach dem Wiederherstellen im Stammbaum
   erscheint.
+- **Person einer Partnerschaft ausgetauscht:** Wird beim Ändern einer
+  Partnerschaft, an der Lebensereignisse hängen, eine der beiden Personen
+  ausgetauscht, weist eine Warnung darauf hin, dass die Ereignisse nun zum
+  geänderten Paar gehören. So fällt auf, wenn eigentlich eine neue
+  Partnerschaft gemeint war (etwa ein neuer Partner statt einer Korrektur). Ein
+  bloßes Vertauschen der Reihenfolge ist kein Austausch.
 
 ## Gemeinsame Datenbasis und Darstellung
 

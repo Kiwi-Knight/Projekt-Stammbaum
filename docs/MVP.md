@@ -15,7 +15,9 @@ ohne sie bereits umzusetzen.
 
 - Personen anlegen, bearbeiten, suchen, archivieren und — als eigener,
   expliziter Schritt — löschen. Löschen wird blockiert bzw. warnt, solange
-  Beziehungen oder Ereignisse auf die Person zeigen.
+  Beziehungen oder Ereignisse auf die Person zeigen. Die Suche findet Personen
+  im MVP über Vor-, Nach- und Geburtsname, unabhängig von Schreibvarianten wie
+  ä/ae (Einzelheiten in docs/DOMAIN_MODEL.md, Abschnitt „Person“).
 - Personen mit einem erweiterten Kernfeldkatalog aus Einzelwert-Feldern
   erfassen: Vor-/Nachname, Geburtsname, Geschlecht (optional, frei),
   Geburtsdatum und Geburtsort, Sterbedatum und Sterbeort, Begräbnisort, Beruf
@@ -31,6 +33,9 @@ ohne sie bereits umzusetzen.
   getrennte fachliche Konzepte erfassen und anzeigen. Wiederheirat desselben
   Paares wird als zwei getrennte Partnerschaften geführt; ein manueller Status
   mit nicht-blockierender Warnung bei Widerspruch zu Ereignissen.
+  Partnerschaften lassen sich ändern (auch die beiden Personen) und entfernen,
+  samt ihrer Ereignisse nach ausdrücklicher Bestätigung; Lebensereignisse lassen
+  sich ändern (Typ und Datum) und entfernen.
 - Heirat, Scheidung und Trennung ausschließlich als partnerschaftsbezogene
   Lebensereignisse führen (keine Datumsfelder an der Partnerschaft, keine
   Doppelpflege).

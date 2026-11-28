@@ -191,6 +191,10 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   `src/infrastructure/db/repositories.test.ts`. Listen kommen in
   Erfassungsreihenfolge; mehrere Zugriffe lassen sich in einer Transaktion
   bündeln. Offene Punkte und Annahmen in `docs/OFFENE_PUNKTE.md`.
+- **Nachtrag (28.11.2026):** Die technischen Annahmen sind bestätigt und stehen
+  in ARCHITECTURE (Datenhaltung). Die Suchregeln sind entschieden (DOMAIN_MODEL,
+  Person); die Suche folgt noch den vorläufigen Regeln und wird in P6
+  umgestellt.
 
 ### P6 — Use-Cases: Personen
 - **Inhalt:** Person anlegen, bearbeiten, suchen, archivieren, wiederherstellen
@@ -200,30 +204,39 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Suche schließt archivierte Personen (markiert) ein. Orchestriert
   Domain-Validierung und Repository.
 - **Verify:** Use-Case-Tests: Lösch-Blockierung + Liste der Verweise; Suche
-  liefert archivierte (markiert).
+  liefert archivierte (markiert) und findet Schreibvarianten („Mueller“ findet
+  „Müller“).
 - **Abhängigkeit:** P5, P3.
 - **Doku-Kapitel:** MVP (Bestätigter MVP-Umfang), DOMAIN_MODEL (Person,
   Validierung und Warnungen).
-- **Beachten:** Die offene Fachentscheidung zum Entfernen von Partnerschaften
-  und Lebensereignissen (`docs/OFFENE_PUNKTE.md`) betrifft das geführte
-  Löschen. Offen sind auch die Regeln der Personensuche;
-  `PersonRepository.suche` setzt sie vorläufig um (`docs/OFFENE_PUNKTE.md`,
-  „Aus P5“).
+- **Beachten:** Suche nach den Regeln aus DOMAIN_MODEL (Person) umstellen: Der
+  Namensvergleich mit derselben Normalisierung wie beim Duplikatvergleich
+  (`normalisiereName`) gehört in die Domain, `PersonRepository.suche` filtert
+  dann im Speicher statt in SQL (ARCHITECTURE, Datenhaltung); die vorläufigen
+  Tests aus P5 entsprechend anpassen. Treffer bleiben in Erfassungsreihenfolge.
+  Zu den blockierenden Verweisen beim Löschen gehören Partnerschaften; sie
+  lassen sich ab P7 samt ihrer Ereignisse entfernen.
 
 ### P7 — Use-Cases: Beziehungen & Ereignisse
 - **Inhalt:** Eltern-Kind-Beziehung anlegen/ändern/entfernen; Partnerschaft
-  anlegen/ändern (Status manuell gesetzt); Heirat, Scheidung und Trennung als
-  Lebensereignis anlegen und mit einer Partnerschaft verknüpfen. Datum lebt nur
-  im Ereignis. Wiederheirat desselben Paares = zwei getrennte Partnerschaften.
-  Zentrale Validierung und Warnungen aus P3 nutzen.
+  anlegen/ändern (Art, Status manuell gesetzt, beide Personen)/entfernen (samt
+  ihrer Lebensereignisse nach ausdrücklicher Bestätigung); Heirat, Scheidung
+  und Trennung als Lebensereignis anlegen, mit einer Partnerschaft verknüpfen,
+  ändern (Typ und Datum; Zuordnung fest) und entfernen. Datum lebt nur im
+  Ereignis. Wiederheirat desselben Paares = zwei getrennte Partnerschaften.
+  Zentrale Validierung und Warnungen aus P3 nutzen, ergänzt um die Warnung
+  „Person einer Partnerschaft ausgetauscht“.
 - **Verify:** Tests inkl. Validierungsfälle (Selbstbezug, Zyklus, Partnerschaft
   mit zwei verschiedenen Personen) und Szenario „Wiederheirat erzeugt zwei
-  Partnerschaften".
+  Partnerschaften"; Entfernen einer Partnerschaft mit Ereignissen nur nach
+  Bestätigung und ganz oder gar nicht; Warnung beim Austausch einer Person,
+  wenn Ereignisse an der Partnerschaft hängen.
 - **Abhängigkeit:** P6.
 - **Doku-Kapitel:** DOMAIN_MODEL (Eltern-Kind, Partnerschaft, Lebensereignis,
   Validierung und Warnungen).
-- **Beachten:** Vor Beginn die offene Fachentscheidung zum Ändern und Entfernen
-  von Partnerschaften und Lebensereignissen klären (`docs/OFFENE_PUNKTE.md`).
+- **Beachten:** Entschieden am 28.11.2026. Die Datenbank bleibt bei
+  `ON DELETE RESTRICT`: Der Anwendungsfall entfernt erst die Ereignisse, dann
+  die Partnerschaft, in einer Transaktion (ARCHITECTURE, Datenhaltung).
 
 ### P8 — Seed-/Beispieldaten
 - **Inhalt:** Deterministische, nicht-reale Beispieldaten über die Use-Cases;
@@ -243,9 +256,10 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Abhängigkeit:** P7.
 - **Doku-Kapitel:** MVP (Export/Import, Datenschutz), DOMAIN_MODEL (Gemeinsame
   Datenbasis).
-- **Beachten:** Die Erfassungsreihenfolge muss erhalten bleiben, und ein
+- **Beachten:** Die Erfassungsreihenfolge muss erhalten bleiben (jede Liste in
+  der Reihenfolge der Repositories exportieren und so wieder anlegen), und ein
   abgebrochener Import darf nichts hinterlassen (`Repositories.transaktion`);
-  Hinweise in `docs/OFFENE_PUNKTE.md`, „Aus P5“.
+  siehe ARCHITECTURE, Datenhaltung.
 
 ### P10 — API-Routen
 - **Inhalt:** Serverseitige Next.js-Routen, die die Use-Cases aufrufen; Zod-
@@ -264,7 +278,8 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Abhängigkeit:** P10.
 - **Doku-Kapitel:** UI_SPEC (Gemeinsame Datenbasis, Umgang mit Personendaten).
 - **Beachten:** offene Fachentscheidung zur Zusammensetzung des Anzeigenamens
-  (`docs/OFFENE_PUNKTE.md`).
+  (`docs/OFFENE_PUNKTE.md`); mit ihr wird auch die alphabetische Sortierung
+  der Suchtreffer festgelegt.
 
 ### P12 — UI: Klassische Ansicht
 - **Inhalt:** Eigene einfache Darstellung aus der gemeinsamen Datenbasis als

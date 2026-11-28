@@ -96,7 +96,8 @@ zu beachten ist.
   - Später: ein phonetischer Vergleich, etwa die Kölner Phonetik (Meier =
     Meyer = Maier).
   - Beachten: deutlich mehr Fehlalarme; sinnvoll zusammen mit den
-    Namensvarianten aus dem DOMAIN_MODEL.
+    Namensvarianten aus dem DOMAIN_MODEL. Die Personensuche nutzt denselben
+    Namensvergleich und wäre mitbetroffen.
 
 ### Personen
 
@@ -106,6 +107,14 @@ zu beachten ist.
     „zuletzt archiviert“.
   - Beachten: neue Spalte mit Migration; Export und Import müssen den Wert
     aufnehmen.
+
+### Suche
+
+- **Weitere durchsuchte Angaben**
+  - MVP: Die Suche durchsucht nur Vor-, Nach- und Geburtsname.
+  - Später: auch Orte, Beruf oder Notizen, etwa „alle aus Musterstadt“.
+  - Beachten: Namen, die zugleich Orte oder Berufe sind, liefern dann mehr
+    Zufallstreffer; getrennte Suchfelder (Name, Ort) halten das übersichtlich.
 
 ## Hinweise für die Weiterentwicklung
 
@@ -129,6 +138,12 @@ zu beachten ist.
   wird in der Domain sortiert. Sollen Berichte oder Suchen direkt in der
   Datenbank nach Datum filtern, eignen sich berechnete Spalten oder Indizes auf
   dem JSON-Wert; das Speicherformat muss dafür nicht umgebaut werden.
+- **Personensuche in der Datenbank.** Im MVP filtert die Suche im Speicher,
+  weil der Namensvergleich eine Domain-Regel ist. Werden Bestände sehr groß
+  oder greifen mehrere Benutzer zu, kann eine gespeicherte, normalisierte
+  Namensspalte die Suche in die Datenbank verlagern. Sie muss beim Schreiben
+  aus derselben Domain-Funktion entstehen, damit Suche und Duplikatvergleich
+  gleich bleiben.
 - **Mehrbenutzerbetrieb und Erreichbarkeit im Netz.** Bevor die Anwendung über
   `localhost` hinaus erreichbar wird, müssen Anmeldung und Zugriffsrechte
   stehen (siehe `docs/ARCHITECTURE.md`, „Bewusst offene Architekturfragen“).
