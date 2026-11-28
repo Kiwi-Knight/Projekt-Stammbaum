@@ -147,6 +147,30 @@ zu beachten ist.
     festlegen, wo Personen ohne Vor- oder Nachnamen einsortiert werden.
     Sortiert wird in der Domain.
 
+### Ansichten
+
+- **Zeitstrahl je Person** (gewünscht am 28.11.2026)
+  - MVP: kein Zeitstrahl; die Angaben einer Person stehen im Detailpanel.
+  - Später: ein Zeitstrahl je Person, der ihre Lebensdaten in zeitlicher
+    Folge zeigt: Geburt und Tod, Heirat, Scheidung und Trennung, auch bei
+    mehreren Partnerschaften, die Geburt ihrer Kinder und weitere Angaben.
+  - Beachten: Die Angaben liegen schon im Modell vor (Personenfelder,
+    Lebensereignisse der Partnerschaften, Eltern-Kind-Beziehungen); neue
+    gespeicherte Angaben oder eine Migration braucht es dafür nicht. Welche
+    Einträge der Zeitstrahl zeigt und wie er sie ordnet, legt wie bei den
+    Stammbaumansichten die Domain fest, nicht die Oberfläche. Unscharfe Daten
+    dürfen keine Genauigkeit vortäuschen: „1920“ ist ein Zeitraum, kein
+    Zeitpunkt. Geordnet wird nach dem frühestmöglichen Zeitpunkt; undatierte
+    Einträge stehen gesondert, ohne eine Abfolge zu behaupten (DOMAIN_MODEL,
+    „Sortierung gemischter Präzision“).
+  - Offen bei der Umsetzung: welche Kinder erscheinen, je nach Typ der
+    Eltern-Kind-Beziehung; weil eine Beziehung im MVP kein eigenes Datum
+    trägt, erschiene eine Adoption mit dem Geburtsdatum des Kindes. Außerdem,
+    ob weitere Einträge dazugehören, etwa der Tod von Partnern oder Kindern
+    oder die Geburt von Enkeln, und wie archivierte Personen erscheinen.
+    Spätere Ereignistypen und Angaben mit Zeitraum (Wohnorte, Berufe) sollten
+    sich einreihen lassen.
+
 ## Hinweise für die Weiterentwicklung
 
 - **Fremddaten großzügiger lesen.** Der Import des eigenen Backups bleibt
