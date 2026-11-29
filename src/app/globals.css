@@ -305,3 +305,107 @@ fieldset.huelle,
 .archivhinweis {
   color: var(--text-leise);
 }
+
+/* Beziehungen auf der Seite einer Person. */
+
+.beziehungen {
+  margin-top: 2rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--rand);
+}
+
+h3 {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.25rem;
+}
+
+.beziehungsliste,
+.ereignisliste {
+  list-style: none;
+  padding: 0;
+  margin: 0.25rem 0;
+}
+
+.beziehungsliste > li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--rand);
+}
+
+.ereignisliste {
+  margin-left: 1.25rem;
+}
+
+.ereignisliste > li {
+  padding: 0.25rem 0;
+}
+
+.ereignisse {
+  margin-left: 1.25rem;
+}
+
+.ereignisse .leer,
+.ereignisse p {
+  margin: 0.25rem 0;
+}
+
+.eintrag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.eintragstext {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.eintragsaktionen {
+  display: inline-flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.eintragsaktionen button,
+.auswahlliste button {
+  padding: 0.15rem 0.6rem;
+  font-size: 0.9rem;
+}
+
+.beziehungsart {
+  color: var(--text-leise);
+}
+
+li.archiviert > .eintrag a,
+.auswahlliste li.archiviert .name {
+  color: var(--text-leise);
+}
+
+.leer {
+  color: var(--text-leise);
+  font-style: italic;
+}
+
+.beziehungsformular {
+  margin: 0.75rem 0;
+}
+
+.feldname {
+  display: block;
+  font-weight: 600;
+}
+
+.gewaehlt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0.25rem 0;
+}
+
+.bestaetigung .meldung {
+  margin: 0.5rem 0;
+}

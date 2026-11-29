@@ -9,6 +9,7 @@ import type {
   GespeichertePerson,
   LoeschenBlockiert,
 } from "@/application/personen";
+import type { BeziehungenEinerPerson } from "@/domain/beziehungen-einer-person";
 import type { Person } from "@/domain/person";
 
 import { type Abruf, browserAbruf, rufeApi } from "../../_ui/api-client";
@@ -65,6 +66,16 @@ export function erstellePersonenApi(abruf: Abruf = browserAbruf) {
         abruf,
         "DELETE",
         zurPerson(id),
+      ),
+    /**
+     * Eltern, Kinder und Partnerschaften der Person samt Lebensereignissen
+     * und den übrigen beteiligten Personen, geordnet für die Anzeige.
+     */
+    beziehungen: (id: string) =>
+      rufeApi<BeziehungenEinerPerson, Anwendungsfehler>(
+        abruf,
+        "GET",
+        zurPerson(id, "/beziehungen"),
       ),
   };
 }

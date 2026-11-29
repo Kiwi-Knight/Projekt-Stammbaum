@@ -16,6 +16,7 @@ import {
   type Rueckmeldung,
   useRueckmeldung,
 } from "../../_ui/rueckmeldung";
+import { BeziehungenAbschnitt } from "./beziehungen-abschnitt";
 import { formularfehlerAus, formularwerteAus } from "./formular";
 import { PersonAngaben } from "./person-angaben";
 import { PersonFormular } from "./person-formular";
@@ -27,7 +28,8 @@ type Modus = "anzeigen" | "bearbeiten" | "loeschen";
 /**
  * Eine Person: Angaben ansehen und bearbeiten, archivieren, wiederherstellen
  * und geführt löschen. Ist das Löschen blockiert, zeigt die Seite die
- * Verweise und bietet das Archivieren als Alternative an.
+ * Verweise und bietet das Archivieren als Alternative an. Darunter stehen
+ * ihre Beziehungen (Eltern, Kinder, Partnerschaften mit Lebensereignissen).
  */
 export function PersonSeite({ id }: { readonly id: string }) {
   const router = useRouter();
@@ -255,6 +257,15 @@ export function PersonSeite({ id }: { readonly id: string }) {
             </div>
           )}
           <PersonAngaben person={person} />
+          <BeziehungenAbschnitt
+            person={person}
+            geaendert={() => {
+              // Meldungen der Seite, etwa blockierende Verweise, sind jetzt veraltet.
+              setRueckmeldung(undefined);
+              setFehler(undefined);
+              setBlockiert(undefined);
+            }}
+          />
         </>
       )}
     </>

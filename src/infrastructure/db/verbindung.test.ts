@@ -59,22 +59,28 @@ describe("leseDatenbankadresse", () => {
 });
 
 describe("verstaendlicheMeldung", () => {
-  it("verweist auf „npm run db:migrate“, wenn das Schema fehlt", async () => {
-    const client = new PGlite();
-    try {
-      const repositories = erstelleRepositories(drizzle({ client }));
-      const fehler = await repositories.personen.alle().then(
-        () => undefined,
-        (grund: unknown) => grund,
-      );
+  // Der Start von PGlite dauert, wenn viele Testdateien parallel laufen, auch
+  // länger als die üblichen 5 Sekunden; wie bei den übrigen PGlite-Tests.
+  it(
+    "verweist auf „npm run db:migrate“, wenn das Schema fehlt",
+    { timeout: 60_000 },
+    async () => {
+      const client = new PGlite();
+      try {
+        const repositories = erstelleRepositories(drizzle({ client }));
+        const fehler = await repositories.personen.alle().then(
+          () => undefined,
+          (grund: unknown) => grund,
+        );
 
-      expect(verstaendlicheMeldung(fehler, ADRESSE)).toBe(
-        "Das Datenbankschema in „stammbaum“ fehlt oder ist nicht auf dem aktuellen Stand. Bitte zuerst „npm run db:migrate“ ausführen.",
-      );
-    } finally {
-      await client.close();
-    }
-  });
+        expect(verstaendlicheMeldung(fehler, ADRESSE)).toBe(
+          "Das Datenbankschema in „stammbaum“ fehlt oder ist nicht auf dem aktuellen Stand. Bitte zuerst „npm run db:migrate“ ausführen.",
+        );
+      } finally {
+        await client.close();
+      }
+    },
+  );
 
   it.each([
     ["ECONNREFUSED", "Keine Verbindung zur Datenbank unter 127.0.0.1:5433."],

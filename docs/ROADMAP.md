@@ -64,7 +64,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | P9 | Voll-Backup Export/Import (JSON) | erledigt |
 | P10 | API-Routen | erledigt |
 | P11 | UI: Personenverwaltung | erledigt |
-| P11b | UI: Beziehungen, Partnerschaften & Ereignisse | offen |
+| P11b | UI: Beziehungen, Partnerschaften & Ereignisse | erledigt |
 | P12 | UI: Klassische Ansicht | offen |
 | P13 | UI: Interaktive Ansicht | offen |
 
@@ -481,6 +481,10 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   nach dem MVP (`docs/NACH_MVP.md`). Neu ist ein schlichtes Favicon, damit die
   Browserkonsole bei Durchstichen nur echte Meldungen zeigt; umzusetzen als
   Nachtrag zu P11 vor P11b.
+- **Nachtrag (29.11.2026, umgesetzt mit P11b):** Favicon `src/app/icon.svg`,
+  ein schlichtes Symbol aus zwei Eltern und einem Kind; Next.js bindet es
+  selbst ein. Test in `tests/projektgeruest.test.ts`; beim Durchstich von P11b
+  meldete die Browserkonsole kein fehlendes Favicon mehr.
 
 ### P11b — UI: Beziehungen, Partnerschaften und Lebensereignisse
 - **Inhalt:** Ausgehend von einer Person ihre Eltern-Kind-Beziehungen (MVP:
@@ -510,6 +514,49 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   „Eltern-Kind-Beziehung“). Anzeigenamen aus derselben Domain-Funktion wie in
   P11; Liste, Suche und Seite einer Person folgen UI_SPEC
   („Personenverwaltung“).
+- **Ergebnis:** Vorab umgesetzt: der Nachtrag zu P11 (siehe dort). Neu sind
+  die Domain-Funktion `ordneBeziehungen`
+  (`src/domain/beziehungen-einer-person.ts`), der Anwendungsfall
+  `Personenverwaltung.beziehungen` und die Route
+  `GET /api/personen/{id}/beziehungen`: Eltern und Kinder mit Typ in
+  Erfassungsreihenfolge, die Partnerschaften der Person nach ihren
+  Ereignisdaten geordnet, jede mit ihren Lebensereignissen nach Datum, dazu
+  die übrigen beteiligten Personen. Gelesen wird in einer nur lesenden
+  Transaktion; eine unbekannte Person ergibt `nicht-gefunden`. Die Seite einer
+  Person (`src/app/personen/_ui/beziehungen-abschnitt.tsx`) zeigt darunter
+  Eltern, Kinder und Partnerschaften. Jede lässt sich hinzufügen, ändern und
+  nach einer Rückfrage entfernen, Lebensereignisse ebenso. Die andere Person
+  wird über die Personensuche gewählt. Beim Ändern gehen nur geänderte
+  Angaben an die API, ein Datum wird mit genau der eingegebenen Genauigkeit
+  gelesen. Mehr als zwei Elternbeziehungen bleiben alle sichtbar. Ein Kreis in
+  der Abstammung nennt die bestehende Linie mit Anzeigenamen. Die Rückfrage
+  vor dem Entfernen einer Partnerschaft nennt ihre Lebensereignisse und fragt
+  bei geändertem Stand erneut. Die Zuordnung von API-Meldungen zu
+  Formularfeldern liegt jetzt gemeinsam in `src/app/_ui/formularfehler.ts`.
+  Neue Abhängigkeiten gibt es keine. Tests:
+  `src/domain/beziehungen-einer-person.test.ts`, neue Fälle in
+  `tests/personenverwaltung.test.ts` und `tests/api.test.ts` (Anwendungsfall
+  und Route), `src/app/personen/_ui/beziehungen.test.ts`,
+  `src/app/personen/_ui/beziehungen-komponenten.test.tsx` und
+  `tests/oberflaeche-beziehungen.test.ts` (API-Zugriff der Oberfläche gegen
+  die echten Routen und PGlite, mit `tests/api-abruf.ts` für alle Routen). Der
+  Test in `src/infrastructure/db/verbindung.test.ts`, der eine eigene
+  PGlite-Instanz startet, hat jetzt 60 Sekunden Zeit wie die übrigen
+  PGlite-Tests; mit zwei weiteren PGlite-Testdateien brauchte der Start bei
+  parallelem Lauf gelegentlich länger als fünf Sekunden. Am 29.11.2026 im
+  Browser geprüft: headless Chrome gegen `next start` und `next dev` mit einer
+  eigenen, danach gelöschten Prüfdatenbank samt Beispielstammbaum, je
+  24 Prüfungen bestanden. Paula zeigt alle drei Elternbeziehungen ohne dritten
+  Elternplatz; bei Hans steht die erste Ehe (1948 bis 1955) vor der
+  Wiederheirat (1957). Elternteil, Kind und Partnerschaft mit Heirat
+  („Juni 1950“ bleibt Monat und Jahr) wurden angelegt, geändert und entfernt.
+  Warnungen erschienen nach dem Speichern (archivierte Kindperson, Status
+  „bestehend“ trotz Scheidung). Der Kreis Karl → Liese → Mia wurde abgelehnt
+  und mit Anzeigenamen genannt. Beim Entfernen einer Partnerschaft nannte die
+  Rückfrage beide Ereignisse; kam inzwischen eines hinzu, wurde nichts
+  entfernt und erneut mit allen drei gefragt. Die Browserkonsole zeigte nur
+  die erwarteten Statusmeldungen (422, 409), keine Fehler von React. Annahmen
+  zur Bestätigung stehen in `docs/OFFENE_PUNKTE.md`.
 
 ### P12 — UI: Klassische Ansicht
 - **Inhalt:** Eigene einfache Darstellung aus der gemeinsamen Datenbasis als

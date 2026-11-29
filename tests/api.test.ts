@@ -19,6 +19,7 @@ import * as lebensereignisseRoute from "@/app/api/lebensereignisse/route";
 import * as partnerschaftRoute from "@/app/api/partnerschaften/[id]/route";
 import * as partnerschaftenRoute from "@/app/api/partnerschaften/route";
 import * as personArchivierenRoute from "@/app/api/personen/[id]/archivieren/route";
+import * as personBeziehungenRoute from "@/app/api/personen/[id]/beziehungen/route";
 import * as personRoute from "@/app/api/personen/[id]/route";
 import * as personWiederherstellenRoute from "@/app/api/personen/[id]/wiederherstellen/route";
 import * as personenRoute from "@/app/api/personen/route";
@@ -252,6 +253,93 @@ describe("Personen", () => {
         lebensereignisse: [],
         personen: [carl],
       },
+    });
+  });
+});
+
+describe("Beziehungen einer Person", () => {
+  it("liefert Eltern, Kinder und Partnerschaften samt Ereignissen und beteiligten Personen", async () => {
+    const anna = await legePersonAn({ vorname: "Anna" });
+    const carl = await legePersonAn({ vorname: "Carl" });
+    const dora = await legePersonAn({ vorname: "Dora" });
+    const { elternKindBeziehung } = await wert<{
+      elternKindBeziehung: ElternKindBeziehung;
+    }>(
+      api.elternKindBeziehungen.POST(
+        anfrage("POST", "/api/eltern-kind-beziehungen", {
+          elternteilId: anna.id,
+          kindId: carl.id,
+          typ: "adoptiert",
+        }),
+      ),
+      201,
+    );
+    const { partnerschaft } = await wert<{ partnerschaft: Partnerschaft }>(
+      api.partnerschaften.POST(
+        anfrage("POST", "/api/partnerschaften", {
+          personIds: [dora.id, carl.id],
+        }),
+      ),
+      201,
+    );
+    const { lebensereignis } = await wert<{ lebensereignis: Lebensereignis }>(
+      api.lebensereignisse.POST(
+        anfrage("POST", "/api/lebensereignisse", {
+          typ: "Heirat",
+          partnerschaftId: partnerschaft.id,
+          datum: { praezision: "monat", jahr: 1950, monat: 6 },
+        }),
+      ),
+      201,
+    );
+    const pfad = `/api/personen/${carl.id}/beziehungen`;
+
+    const beziehungen = await wert(
+      api.personBeziehungen.GET(anfrage("GET", pfad), mitId(carl.id)),
+    );
+
+    expect(beziehungen).toStrictEqual({
+      eltern: [elternKindBeziehung],
+      kinder: [],
+      partnerschaften: [{ partnerschaft, lebensereignisse: [lebensereignis] }],
+      personen: [anna, dora],
+    });
+  });
+
+  it("meldet eine nicht erfasste Person (404), eine ungültige ID und Suchparameter (400)", async () => {
+    const unbekannt = "00000000-0000-4000-8000-000000000099";
+    const pfad = (id: string) => `/api/personen/${id}/beziehungen`;
+
+    await expect(
+      fehler(
+        api.personBeziehungen.GET(
+          anfrage("GET", pfad(unbekannt)),
+          mitId(unbekannt),
+        ),
+        404,
+      ),
+    ).resolves.toMatchObject({ code: "nicht-gefunden" });
+    await expect(
+      fehler(
+        api.personBeziehungen.GET(anfrage("GET", pfad("abc")), mitId("abc")),
+        400,
+      ),
+    ).resolves.toMatchObject({
+      code: "ungueltige-eingabe",
+      eingabefehler: [{ feld: "id" }],
+    });
+    await expect(
+      fehler(
+        api.personBeziehungen.GET(
+          anfrage("GET", `${pfad(unbekannt)}?tiefe=2`),
+          mitId(unbekannt),
+        ),
+        400,
+      ),
+    ).resolves.toMatchObject({
+      code: "ungueltige-eingabe",
+      meldung:
+        "Die Anfrage kann nicht verarbeitet werden. Nicht vorgesehene Suchparameter: tiefe.",
     });
   });
 });
@@ -536,6 +624,11 @@ describe("Routen-Dateien", () => {
       "/api/personen/[id]/wiederherstellen",
       personWiederherstellenRoute,
       serverApi.personWiederherstellen,
+    ],
+    [
+      "/api/personen/[id]/beziehungen",
+      personBeziehungenRoute,
+      serverApi.personBeziehungen,
     ],
     [
       "/api/eltern-kind-beziehungen",

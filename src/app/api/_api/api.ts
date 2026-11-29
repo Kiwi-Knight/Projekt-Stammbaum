@@ -19,7 +19,9 @@
  *   Personen, auch archivierte. `POST /api/personen`: Person anlegen.
  * - `GET`, `PATCH`, `DELETE /api/personen/{id}`: finden, bearbeiten,
  *   geführt löschen; `POST /api/personen/{id}/archivieren` und
- *   `…/wiederherstellen`.
+ *   `…/wiederherstellen`; `GET /api/personen/{id}/beziehungen`: Eltern,
+ *   Kinder und Partnerschaften der Person samt Lebensereignissen und den
+ *   übrigen beteiligten Personen.
  * - `POST /api/eltern-kind-beziehungen`, `POST /api/partnerschaften`,
  *   `POST /api/lebensereignisse`: anlegen; `PATCH` und `DELETE` unter
  *   `…/{id}`: ändern und entfernen. Beim Entfernen einer Partnerschaft
@@ -211,6 +213,9 @@ export function erstelleApi(umgebung: ApiUmgebung) {
     },
     personWiederherstellen: {
       POST: mitId((faelle, id) => faelle.personen.stelleWiederHer(id)),
+    },
+    personBeziehungen: {
+      GET: mitId((faelle, id) => faelle.personen.beziehungen(id)),
     },
     elternKindBeziehungen: {
       POST: anlegen((faelle, angaben) => faelle.elternKind.legeAn(angaben)),

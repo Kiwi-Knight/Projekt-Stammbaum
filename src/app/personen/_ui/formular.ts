@@ -17,7 +17,6 @@
  *   „geburtsdatum.tag“) den Feldern zugeordnet.
  */
 
-import type { Eingabefehler } from "@/application/anwendungsfall";
 import {
   LEBEND_STATUS,
   LEBEND_STATUS_STANDARD,
@@ -30,6 +29,11 @@ import {
 } from "@/domain/teildatum";
 
 import { PRAEZISION_TEXT } from "../../_ui/darstellung";
+import {
+  type Apifehler,
+  type Formularfehler as FormularfehlerVon,
+  formularfehlerZu,
+} from "../../_ui/formularfehler";
 
 /** Die Angaben einer Person, die das Formular bearbeitet. */
 export type Feldname = Exclude<keyof Person, "id" | "archiviert">;
@@ -86,11 +90,7 @@ export type Formularwerte = Readonly<Record<Feldname, string>>;
 /** Meldungen je Feld. */
 export type Feldfehler = Readonly<Partial<Record<Feldname, string>>>;
 
-export interface Formularfehler {
-  readonly felder: Feldfehler;
-  /** Meldung für das Formular als Ganzes. */
-  readonly allgemein?: string;
-}
+export type Formularfehler = FormularfehlerVon<Feldname>;
 
 /** Das Formular einer neuen Person: alles leer, Lebend-Kennzeichen „unbekannt“. */
 export function leereFormularwerte(): Formularwerte {
@@ -129,7 +129,7 @@ export function formularwerteAus(person: Person): Formularwerte {
 }
 
 /** Ein unbekanntes Datum ist ein leeres Feld, sonst steht es mit seiner Genauigkeit da. */
-function datumAlsEingabe(datum: Teildatum): string {
+export function datumAlsEingabe(datum: Teildatum): string {
   return datum.praezision === "unbekannt" ? "" : formatiereTeildatum(datum);
 }
 
@@ -201,30 +201,9 @@ function istFeldname(name: string | undefined): name is Feldname {
  * Meldungen an ihren Feldern, alle übrigen Fehler als Meldung für das
  * Formular.
  */
-export function formularfehlerAus(fehler: {
-  readonly code: string;
-  readonly meldung: string;
-  readonly eingabefehler?: readonly Eingabefehler[];
-}): Formularfehler {
-  if (fehler.code !== "ungueltige-eingabe" || !fehler.eingabefehler) {
-    return { felder: {}, allgemein: fehler.meldung };
-  }
-  const felder: Partial<Record<Feldname, string>> = {};
-  const uebrige: string[] = [];
-  for (const { feld, meldung } of fehler.eingabefehler) {
-    const name = feld.split(".")[0];
-    if (istFeldname(name)) {
-      const bisher = felder[name];
-      felder[name] = bisher === undefined ? meldung : `${bisher} ${meldung}`;
-    } else {
-      uebrige.push(meldung);
-    }
-  }
-  return {
-    felder,
-    allgemein:
-      Object.keys(felder).length === 0
-        ? fehler.meldung
-        : ["Bitte die markierten Angaben prüfen.", ...uebrige].join(" "),
-  };
+export function formularfehlerAus(fehler: Apifehler): Formularfehler {
+  return formularfehlerZu(fehler, (pfad) => {
+    const name = pfad.split(".")[0];
+    return istFeldname(name) ? name : undefined;
+  });
 }

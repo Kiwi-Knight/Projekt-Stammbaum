@@ -1,6 +1,6 @@
 /**
  * Anwendungsfälle für Personen: anlegen, bearbeiten, finden, suchen,
- * archivieren, wiederherstellen und löschen.
+ * archivieren, wiederherstellen, löschen und ihre Beziehungen lesen.
  *
  * Grundlage: docs/MVP.md („Bestätigter MVP-Umfang“) und docs/DOMAIN_MODEL.md
  * („Person“, „Validierung und Warnungen“).
@@ -20,8 +20,16 @@
  *   bleibt es blockiert. Das Ergebnis nennt dann diese Verweise, die
  *   Lebensereignisse der Partnerschaften und die übrigen beteiligten
  *   Personen; als Alternative bleibt das Archivieren.
+ * - Die Beziehungen einer Person (Eltern, Kinder, Partnerschaften mit ihren
+ *   Lebensereignissen und die übrigen beteiligten Personen) ordnet die Domain
+ *   (`ordneBeziehungen`). Gelesen wird in einer nur lesenden Transaktion, also
+ *   vom selben Stand, damit jeder Verweis seine Person findet.
  */
 
+import {
+  type BeziehungenEinerPerson,
+  ordneBeziehungen,
+} from "@/domain/beziehungen-einer-person";
 import type { ElternKindBeziehung } from "@/domain/eltern-kind-beziehung";
 import type { Lebensereignis } from "@/domain/lebensereignis";
 import type { Partnerschaft } from "@/domain/partnerschaft";
@@ -45,7 +53,7 @@ import {
   fehlschlag,
   pruefeEingabe,
 } from "./anwendungsfall";
-import { Speicherfehler } from "./repositories";
+import { type Repositories, Speicherfehler } from "./repositories";
 
 /** Gespeicherte Person mit den Warnungen zu ihren Angaben. */
 export interface GespeichertePerson {
@@ -93,6 +101,12 @@ export interface Personenverwaltung {
   loesche(
     id: unknown,
   ): Promise<Ergebnis<Person, Anwendungsfehler | LoeschenBlockiert>>;
+  /**
+   * Die Beziehungen einer Person, geordnet für die Anzeige
+   * (`ordneBeziehungen`): Eltern und Kinder mit Typ, Partnerschaften mit ihren
+   * Lebensereignissen und die übrigen beteiligten Personen.
+   */
+  beziehungen(id: unknown): Promise<Ergebnis<BeziehungenEinerPerson>>;
 }
 
 /**
@@ -164,40 +178,6 @@ export function erstellePersonenverwaltung(
     return person === undefined
       ? nichtErfasst(geprueft.wert, einleitung)
       : erfolg(person);
-  }
-
-  async function verweiseAuf(id: PersonId): Promise<VerweiseAufPerson> {
-    const [elternKindBeziehungen, partnerschaften] = await Promise.all([
-      repositories.elternKindBeziehungen.zuPerson(id),
-      repositories.partnerschaften.zuPerson(id),
-    ]);
-    const lebensereignisse = (
-      await Promise.all(
-        partnerschaften.map((partnerschaft) =>
-          repositories.lebensereignisse.zuPartnerschaft(partnerschaft.id),
-        ),
-      )
-    ).flat();
-    const beteiligte = new Set<PersonId>([
-      ...elternKindBeziehungen.flatMap((beziehung) => [
-        beziehung.elternteilId,
-        beziehung.kindId,
-      ]),
-      ...partnerschaften.flatMap((partnerschaft) => partnerschaft.personIds),
-    ]);
-    beteiligte.delete(id);
-    const personen =
-      beteiligte.size === 0
-        ? []
-        : (await repositories.personen.alle()).filter((person) =>
-            beteiligte.has(person.id),
-          );
-    return {
-      elternKindBeziehungen,
-      partnerschaften,
-      lebensereignisse,
-      personen,
-    };
   }
 
   return {
@@ -275,7 +255,7 @@ export function erstellePersonenverwaltung(
         return vorhanden;
       }
       const person = vorhanden.wert;
-      const verweise = await verweiseAuf(person.id);
+      const verweise = await verweiseAuf(repositories, person.id);
       if (
         verweise.elternKindBeziehungen.length > 0 ||
         verweise.partnerschaften.length > 0
@@ -293,11 +273,76 @@ export function erstellePersonenverwaltung(
           fehler instanceof Speicherfehler &&
           fehler.code === "verweise-bestehen"
         ) {
-          return fehlschlag(blockiert(await verweiseAuf(person.id)));
+          return fehlschlag(
+            blockiert(await verweiseAuf(repositories, person.id)),
+          );
         }
         throw fehler;
       }
     },
+
+    async beziehungen(id) {
+      const einleitung =
+        "Die Beziehungen der Person können nicht geladen werden.";
+      const geprueft = pruefeId(id, einleitung);
+      if (!geprueft.ok) {
+        return geprueft;
+      }
+      return repositories.transaktion(
+        async (tx): Promise<Ergebnis<BeziehungenEinerPerson>> => {
+          const person = await tx.personen.finde(geprueft.wert);
+          if (person === undefined) {
+            return nichtErfasst(geprueft.wert, einleitung);
+          }
+          return erfolg(
+            ordneBeziehungen(person.id, await verweiseAuf(tx, person.id)),
+          );
+        },
+        { nurLesend: true },
+      );
+    },
+  };
+}
+
+/**
+ * Was auf die Person verweist, samt den Lebensereignissen ihrer
+ * Partnerschaften und den übrigen beteiligten Personen, jeweils in
+ * Erfassungsreihenfolge.
+ */
+async function verweiseAuf(
+  repositories: Repositories,
+  id: PersonId,
+): Promise<VerweiseAufPerson> {
+  const [elternKindBeziehungen, partnerschaften] = await Promise.all([
+    repositories.elternKindBeziehungen.zuPerson(id),
+    repositories.partnerschaften.zuPerson(id),
+  ]);
+  const lebensereignisse = (
+    await Promise.all(
+      partnerschaften.map((partnerschaft) =>
+        repositories.lebensereignisse.zuPartnerschaft(partnerschaft.id),
+      ),
+    )
+  ).flat();
+  const beteiligte = new Set<PersonId>([
+    ...elternKindBeziehungen.flatMap((beziehung) => [
+      beziehung.elternteilId,
+      beziehung.kindId,
+    ]),
+    ...partnerschaften.flatMap((partnerschaft) => partnerschaft.personIds),
+  ]);
+  beteiligte.delete(id);
+  const personen =
+    beteiligte.size === 0
+      ? []
+      : (await repositories.personen.alle()).filter((person) =>
+          beteiligte.has(person.id),
+        );
+  return {
+    elternKindBeziehungen,
+    partnerschaften,
+    lebensereignisse,
+    personen,
   };
 }
 

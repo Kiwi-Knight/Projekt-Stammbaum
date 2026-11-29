@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Schlichtes, neutrales Symbol: zwei Eltern und ein Kind. -->
+  <path d="M9 8V15H23V8M16 15V24" fill="none" stroke="#0b5cad" stroke-width="2.5"/>
+  <circle cx="9" cy="8" r="5" fill="#0b5cad"/>
+  <circle cx="23" cy="8" r="5" fill="#0b5cad"/>
+  <circle cx="16" cy="24" r="5" fill="#0b5cad"/>
+</svg>

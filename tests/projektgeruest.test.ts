@@ -62,6 +62,14 @@ describe("Projektgerüst", () => {
     }
   });
 
+  it("liefert ein schlichtes Favicon als SVG ohne Skripte und Verweise", () => {
+    // Next.js bindet src/app/icon.svg selbst als Favicon ein.
+    const icon = lies("src/app/icon.svg");
+
+    expect(icon).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+    expect(icon).not.toMatch(/<script|href=|url\(/i);
+  });
+
   it("löst den Pfad-Alias @/ im Test-Runner auf", () => {
     expect(formatiereTeildatum({ praezision: "jahr", jahr: 1920 })).toBe(
       "1920",

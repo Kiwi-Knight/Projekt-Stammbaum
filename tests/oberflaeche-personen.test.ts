@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import type { Abruf } from "@/app/_ui/api-client";
-import { type Api, erstelleApi, type MitId } from "@/app/api/_api/api";
+import { erstelleApi } from "@/app/api/_api/api";
 import {
   angabenAus,
   FELDNAMEN,
@@ -22,6 +21,7 @@ import { erstellePartnerschaftsverwaltung } from "@/application/partnerschaften"
 import { anzeigename } from "@/domain/anzeigename";
 import type { Person } from "@/domain/person";
 
+import { abrufUeber } from "./api-abruf";
 import { erstelleTestdatenbank, type Testdatenbank } from "./testdatenbank";
 
 // Die Personenverwaltung der Oberfläche (ROADMAP P11) über ihren API-Zugriff,
@@ -30,41 +30,6 @@ import { erstelleTestdatenbank, type Testdatenbank } from "./testdatenbank";
 
 let testdatenbank: Testdatenbank;
 let personen: PersonenApi;
-
-/** Leitet die Abrufe der Oberfläche an die Personen-Routen weiter, wie der Server. */
-function abrufUeber(api: Api): Abruf {
-  return (pfad, init) => {
-    const anfrage = new Request(`http://localhost${pfad}`, init);
-    const [, bereich, id, zusatz] = new URL(anfrage.url).pathname
-      .split("/")
-      .filter((teil) => teil !== "");
-    if (bereich !== "personen") {
-      throw new Error(`Keine Personen-Route: ${pfad}`);
-    }
-    if (id === undefined) {
-      return anfrage.method === "GET"
-        ? api.personen.GET(anfrage)
-        : api.personen.POST(anfrage);
-    }
-    const mitId: MitId = {
-      params: Promise.resolve({ id: decodeURIComponent(id) }),
-    };
-    if (zusatz === "archivieren") {
-      return api.personArchivieren.POST(anfrage, mitId);
-    }
-    if (zusatz === "wiederherstellen") {
-      return api.personWiederherstellen.POST(anfrage, mitId);
-    }
-    switch (anfrage.method) {
-      case "GET":
-        return api.person.GET(anfrage, mitId);
-      case "PATCH":
-        return api.person.PATCH(anfrage, mitId);
-      default:
-        return api.person.DELETE(anfrage, mitId);
-    }
-  };
-}
 
 beforeAll(async () => {
   testdatenbank = await erstelleTestdatenbank();

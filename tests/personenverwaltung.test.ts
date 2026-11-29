@@ -531,3 +531,85 @@ describe("Person löschen", () => {
     });
   });
 });
+
+// ---------------------------------------------------------------------------
+// Beziehungen einer Person
+// ---------------------------------------------------------------------------
+
+describe("Beziehungen einer Person", () => {
+  it("liefert Eltern, Kinder und Partnerschaften samt Ereignissen und beteiligten Personen", async () => {
+    const grossmutter = await lege({ vorname: "Erika" });
+    const mutter = await lege({ vorname: "Lea" });
+    const kind = await lege({ vorname: "Max" });
+    const partner = await lege({ vorname: "Moritz" });
+    const unbeteiligt = await lege({ vorname: "Klara" });
+    const elternschaft = await beziehung(1, grossmutter, mutter);
+    const mutterschaft = await beziehung(2, mutter, kind);
+    // Zuerst erfasst, aber später geschlossen: die zweite Ehe.
+    const zweiteEhe = await partnerschaft(1, partner, mutter);
+    const heirat1960 = await ereignis(1, zweiteEhe, "Heirat", {
+      praezision: "jahr",
+      jahr: 1960,
+    });
+    const ersteEhe = await partnerschaft(2, mutter, partner);
+    const scheidung = await ereignis(2, ersteEhe, "Scheidung", {
+      praezision: "tag",
+      jahr: 1955,
+      monat: 6,
+      tag: 15,
+    });
+    const heirat1950 = await ereignis(3, ersteEhe, "Heirat", {
+      praezision: "monat",
+      jahr: 1950,
+      monat: 5,
+    });
+
+    expect(wert(await personen.beziehungen(mutter.id))).toStrictEqual({
+      eltern: [elternschaft],
+      kinder: [mutterschaft],
+      partnerschaften: [
+        { partnerschaft: ersteEhe, lebensereignisse: [heirat1950, scheidung] },
+        { partnerschaft: zweiteEhe, lebensereignisse: [heirat1960] },
+      ],
+      personen: [grossmutter, kind, partner],
+    });
+    expect(wert(await personen.beziehungen(unbeteiligt.id))).toStrictEqual({
+      eltern: [],
+      kinder: [],
+      partnerschaften: [],
+      personen: [],
+    });
+  });
+
+  it("liest alle Angaben in einer nur lesenden Transaktion vom selben Stand", async () => {
+    const erika = await lege({ vorname: "Erika" });
+    const optionen: unknown[] = [];
+    const mitProtokoll: Repositories = {
+      ...repositories,
+      transaktion: (arbeit, transaktionsoptionen) => {
+        optionen.push(transaktionsoptionen);
+        return repositories.transaktion(arbeit, transaktionsoptionen);
+      },
+    };
+
+    await erstellePersonenverwaltung({
+      repositories: mitProtokoll,
+    }).beziehungen(erika.id);
+
+    expect(optionen).toStrictEqual([{ nurLesend: true }]);
+  });
+
+  it("meldet eine nicht erfasste und eine ungültige ID", async () => {
+    const unbekannt = uuid(99);
+
+    expect(fehler(await personen.beziehungen(unbekannt))).toStrictEqual({
+      code: "nicht-gefunden",
+      meldung: `Die Beziehungen der Person können nicht geladen werden. Es ist keine Person mit der ID ${unbekannt} erfasst.`,
+    });
+    expect(fehler(await personen.beziehungen("abc"))).toStrictEqual({
+      code: "ungueltige-eingabe",
+      meldung: `Die Beziehungen der Person können nicht geladen werden. ${MELDUNG_ID}`,
+      eingabefehler: [{ feld: "id", meldung: MELDUNG_ID }],
+    });
+  });
+});

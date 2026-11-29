@@ -59,7 +59,7 @@ Benutzer und ist nur über `localhost` erreichbar.
 | `src/domain` | Fachlogik, ohne React und ohne Datenbankcode |
 | `src/application` | Anwendungsfälle und Repository-Schnittstellen |
 | `src/infrastructure` | PostgreSQL-Repositories, Migrationen, Konfiguration (Schema, Repositories und Migrationen unter `src/infrastructure/db`), Dateizugriffe für Sicherungen (`src/infrastructure/dateien`) |
-| `src/app` | Oberfläche und serverseitige Routen (Next.js): Personenverwaltung unter `src/app/personen`, gemeinsame Bausteine der Oberfläche in `src/app/_ui`, die API unter `src/app/api` |
+| `src/app` | Oberfläche und serverseitige Routen (Next.js): Personen samt ihren Beziehungen unter `src/app/personen`, gemeinsame Bausteine der Oberfläche in `src/app/_ui`, die API unter `src/app/api` |
 | `scripts` | Befehle `db:migrate`, `db:seed`, `db:export` und `db:import` |
 | `tests` | Projektweite Prüfungen (localhost-Bindung, Schichtengrenzen) und Tests der Anwendungsfälle gegen PGlite (`tests/testdatenbank.ts`) |
 
@@ -165,12 +165,19 @@ Nach `npm run dev` (oder `npm run build` und `npm start`) unter
   Löschen. Solange Eltern-Kind-Beziehungen oder Partnerschaften auf die
   Person verweisen, wird nichts gelöscht; die Seite nennt dann die Verweise
   und bietet das Archivieren an.
-- Warnungen, etwa zu einer möglichen Doppelerfassung, erscheinen nach dem
-  Speichern als Hinweise. Sie blockieren nie.
-
-Beziehungen, Partnerschaften und Lebensereignisse lassen sich in der
-Oberfläche noch nicht bearbeiten (Paket P11b in
-[docs/ROADMAP.md](docs/ROADMAP.md)), bis dahin nur über die API.
+- **Beziehungen** auf der Seite einer Person: Eltern und Kinder mit Typ
+  (biologisch, adoptiert, sozial, unbekannt), Partnerschaften mit Art, Status
+  und ihren Lebensereignissen (Heirat, Scheidung, Trennung mit unscharfem
+  Datum). Alles lässt sich hinzufügen, ändern und nach einer Rückfrage
+  entfernen; die andere Person wird über die Suche gewählt und muss bereits
+  erfasst sein. Die Oberfläche bietet zwei Elternplätze; sind mehr
+  Elternbeziehungen erfasst, erscheinen trotzdem alle. Wird eine Partnerschaft
+  entfernt, nennt die Rückfrage ihre Lebensereignisse, die mitentfernt werden.
+- Warnungen, etwa zu einer möglichen Doppelerfassung oder einem Status, der
+  einer Scheidung widerspricht, erscheinen nach dem Speichern als Hinweise.
+  Sie blockieren nie. Blockierende Regeln (etwa ein Kreis in der Abstammung,
+  den die Meldung mit Anzeigenamen nennt) erscheinen am Formular; dann wird
+  nichts gespeichert.
 
 ## API
 
@@ -188,6 +195,7 @@ Der HTTP-Status folgt aus dem Code: 400 `ungueltige-eingabe`, 404
 | `POST /api/personen` | Person anlegen |
 | `GET`, `PATCH`, `DELETE /api/personen/{id}` | Person laden, ändern, löschen (blockiert, solange Verweise bestehen) |
 | `POST /api/personen/{id}/archivieren` und `…/wiederherstellen` | Person archivieren bzw. wiederherstellen |
+| `GET /api/personen/{id}/beziehungen` | Eltern, Kinder und Partnerschaften der Person samt Lebensereignissen und beteiligten Personen, geordnet für die Anzeige |
 | `POST /api/eltern-kind-beziehungen`, `PATCH` und `DELETE …/{id}` | Eltern-Kind-Beziehung anlegen, ändern, entfernen |
 | `POST /api/partnerschaften`, `PATCH` und `DELETE …/{id}` | Partnerschaft anlegen, ändern, entfernen; das Mitentfernen ihrer Ereignisse bestätigt `{ "bestaetigteLebensereignisIds": […] }` |
 | `POST /api/lebensereignisse`, `PATCH` und `DELETE …/{id}` | Lebensereignis anlegen, ändern, entfernen |
