@@ -225,6 +225,35 @@ zu beachten ist.
     oder die Geburt von Enkeln, und wie archivierte Personen erscheinen.
     Spätere Ereignistypen und Angaben mit Zeitraum (Wohnorte, Berufe) sollten
     sich einreihen lassen.
+- **Weitere Verwandte in der Sanduhr** (aus P12, 29.11.2026)
+  - MVP: Partner und Geschwister nur der gewählten Person. Partner von
+    Nachkommen fehlen, solange sie nicht selbst Nachkommen sind; in der
+    Sanduhr um Hans steht Tim deshalb ohne seine Mutter Sabine. Seitenlinien
+    wie Onkel, Tanten, Neffen und Nichten fehlen ebenso. Die Sanduhr um eine
+    andere Person zeigt deren Partner und Geschwister.
+  - Später: die Partner der Nachkommen neben diese stellen, ohne deren eigene
+    Vorfahren; auf Wunsch weitere Seitenlinien.
+  - Beachten: additiv in der Domain (`bildeSanduhr`) und in der Anordnung;
+    Datenmodell und Austauschformat bleiben unverändert, und beide Ansichten
+    folgen derselben Regel (DOMAIN_MODEL, „Gemeinsame Datenbasis und
+    Darstellung“).
+- **Einstieg aus der Hauptnavigation** (aus P12, 29.11.2026)
+  - MVP: Die Stammbaumansichten öffnen sich über „Im Stammbaum zeigen“ auf der
+    Seite einer Person.
+  - Später: ein Eintrag „Stammbaum“ in der Hauptnavigation mit einer
+    Personenwahl.
+  - Beachten: Die gewählte Person steht in der Adresse (`/stammbaum/{id}`).
+    Eine „zuletzt gewählte Person“ dürfte nach `docs/ARCHITECTURE.md`
+    („Zustand in Adresse und Arbeitsspeicher“) nicht im Speicher des Browsers
+    liegen.
+- **Linien, die Boxen ausweichen** (aus P12, 29.11.2026)
+  - MVP: Linien verlaufen als einfache Bögen. Steht eine Person auf zwei Wegen
+    verschieden weit von der gewählten Person entfernt, kann eine Linie über
+    mehr als eine Generation führen und dabei Boxen kreuzen; im
+    Beispielstammbaum kommt das nicht vor.
+  - Später: solche Linien um die Boxen herumführen oder anders kennzeichnen.
+  - Beachten: reine Darstellung in der Anordnung
+    (`src/app/stammbaum/_ui/anordnung.ts`); die Sanduhr selbst bleibt gleich.
 
 ## Hinweise für die Weiterentwicklung
 
@@ -256,6 +285,11 @@ zu beachten ist.
   gleich bleiben. Dann sollten auch die Personenliste und die Personenauswahl
   der Beziehungsformulare ohne Suchbegriff nicht mehr alle Personen auf
   einmal laden, sondern seitenweise.
+- **Sanduhr gezielt laden.** Im MVP liest der Anwendungsfall „Sanduhr“ den
+  ganzen Bestand und bildet die Sanduhr im Arbeitsspeicher. Werden Bestände
+  sehr groß, kann er nur die nötigen Verwandten laden, etwa mit rekursiven
+  Abfragen in SQL. Welche Personen dazugehören, entscheidet weiter die Domain
+  (`bildeSanduhr`) aus dem geladenen Ausschnitt.
 - **Prüfen und Speichern in einer Transaktion.** Im MVP prüfen Anlegen und
   Ändern ohne Transaktion; eine genau dazwischen gelöschte Person meldet die
   Datenbank als Speicherfehler. Greifen mehrere Benutzer gleichzeitig zu,

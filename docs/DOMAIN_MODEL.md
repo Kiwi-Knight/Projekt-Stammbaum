@@ -392,6 +392,31 @@ Welche Informationen sichtbar, ausgeblendet, zusammengefasst oder als unsicher
 markiert werden, ist eine Darstellungsentscheidung. Sie darf die gespeicherten
 fachlichen Angaben nicht verändern.
 
+**Sanduhr** (entschieden am 29.11.2026): Beide Stammbaumansichten zeigen die
+Sanduhr um eine gewählte Person. Wer dazugehört, bestimmt die Domain
+(`bildeSanduhr`), für beide Ansichten gleich:
+
+- Dazu gehören die gewählte Person, ihre Vorfahren und Nachkommen über alle
+  Generationen, ihre Partner und ihre Geschwister. Geschwister sind alle
+  Personen, die mit ihr mindestens einen nicht archivierten Elternteil teilen,
+  gleich welchen Typs die Beziehungen sind; Halbgeschwister und Geschwister
+  über eine Adoption gehören also dazu. Partner von Vorfahren und Nachkommen
+  erscheinen nur, wenn sie selbst Vorfahr oder Nachkomme sind. Seitenlinien
+  wie Onkel, Tanten, Neffen und Nichten gehören nicht dazu (spätere
+  Erweiterung, `docs/NACH_MVP.md`).
+- Jede Person erscheint genau einmal, in der Generation ihres kürzesten Weges
+  zur gewählten Person; bei gleich langen Wegen zählt der erste in der
+  Reihenfolge der Domain. Jeder weitere Weg bleibt als Beziehung erhalten und
+  führt in der Ansicht zur selben Person.
+- Archivierte Personen sind ausgeblendet, und mit ihnen alles, was nur über
+  sie erreichbar wäre; so entsteht keine Beziehung, die nicht erfasst ist. Um
+  eine archivierte Person gibt es keine Sanduhr.
+- Zur Sanduhr gehören alle Eltern-Kind-Beziehungen und Partnerschaften
+  zwischen ihren Personen. Eltern, Kinder und Partnerschaften stehen in
+  derselben Reihenfolge wie auf der Seite einer Person (Abschnitte
+  „Eltern-Kind-Beziehung“ und „Partnerschaft“), Geschwister in Geburtsfolge
+  mit unbekannten Geburtsdaten am Ende.
+
 Lokal sind alle Angaben voll sichtbar. Der Lebend-Status wird je Person erfasst
 (Standardwert `unbekannt`) und steuert im MVP nur Anzeige und Warnungen. Eine
 **Maskierung lebender Personen im Export ist im MVP nicht enthalten**, wird aber

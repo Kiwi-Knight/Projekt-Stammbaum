@@ -70,9 +70,44 @@ Sie muss:
   interaktive Ansicht.
 
 Adoptionen, unbekannte Beziehungen und (später eingeblendete) archivierte
-Personen müssen optisch unterscheidbar sein. Die **genaue Gestaltung** (Farbe,
-Linie, Symbol oder Text) wird erst bei der UI-Umsetzung festgelegt; sie hat
-keine Rückwirkung auf das Datenmodell.
+Personen müssen optisch unterscheidbar sein. Für Adoptionen und unbekannte
+Beziehungen ist die Gestaltung unten festgelegt; für archivierte Personen
+folgt sie mit deren Einblenden. Die Gestaltung hat keine Rückwirkung auf das
+Datenmodell.
+
+**Umsetzung** (entschieden am 29.11.2026):
+
+- **Umfang:** die Sanduhr nach docs/DOMAIN_MODEL.md, „Gemeinsame Datenbasis
+  und Darstellung“.
+- **Anordnung:** Eine Zeile je Generation, Vorfahren oben, Nachkommen unten.
+  In der Zeile der gewählten Person stehen rechts ihre Partner, links ihre
+  Geschwister. Eltern stehen mittig über ihrem Kind, Kinder mittig unter der
+  gewählten Person und ihren Partnern; jede Person steht an dem Platz ihres
+  ersten Weges.
+- **Linien:** Jede Beziehung hat eine eigene Linie, auch jeder weitere Weg zur
+  selben Person. Eltern-Kind-Linien führen vom Elternteil zum Kind; ihr Muster
+  zeigt die Art, ohne sich auf Farbe zu verlassen: biologisch durchgezogen,
+  adoptiert gestrichelt, sozial gepunktet, unbekannt strichpunktiert. Partner
+  verbindet eine farbige Linie, mehrere Partnerschaften desselben Paares eine
+  gemeinsame; Art, Status und Lebensereignisse stehen im Tooltip und im
+  Detailpanel. Eine Legende erklärt die Muster und sagt, dass archivierte
+  Personen ausgeblendet sind.
+- **Box und lange Namen:** Alle Boxen sind gleich groß und zeigen nur den
+  Anzeigenamen. Lange Namen brechen an Wortgrenzen und Bindestrichen um,
+  notfalls mit Silbentrennung; nach drei Zeilen endet der Name mit „…“,
+  vollständig steht er im Tooltip und im Detailpanel. Die gewählte Person ist
+  hervorgehoben.
+- **Detailpanel:** Es zeigt anfangs die gewählte Person, nach einem Klick oder
+  Enter auf eine Box diese: Lebensdaten, alle Angaben wie auf der Seite einer
+  Person und ihre Beziehungen in dieser Ansicht als Text, auch als
+  Alternative zu den Linien für Vorlesehilfen. Namen dort wählen die Person;
+  Verweise führen zur Seite der Person und zur Sanduhr um sie.
+- **Einstieg:** über „Im Stammbaum zeigen“ auf der Seite einer Person, nicht
+  bei archivierten Personen. Die Sanduhr rollt in einem eigenen Rahmen, die
+  gewählte Person steht anfangs in seiner Mitte. Ein Einstieg aus der
+  Hauptnavigation ist eine spätere Erweiterung (docs/NACH_MVP.md).
+- **Für beide Ansichten:** Boxen, Linienmuster, Legende und Detailpanel gelten
+  auch für die interaktive Ansicht, damit beide gleich lesbar bleiben.
 
 ## Interaktive Stammbaumansicht
 
@@ -127,8 +162,8 @@ Meldungen. Er wird zentral aus Vor-, Nach- und Geburtsname gebildet:
   erfasst ist. Ist gar kein Name erfasst, erscheint nur „N. N.“.
 - Das Geschlecht spielt für den Anzeigenamen keine Rolle.
 - „N. N.“ und „geb.“ sind reine Darstellung und werden nicht gespeichert.
-- Wie eine Box einen langen Namen umbricht, ist Gestaltung und wird bei der
-  UI-Umsetzung festgelegt.
+- Wie eine Box einen langen Namen umbricht, steht im Abschnitt „Klassische
+  Stammbaumansicht“ (entschieden am 29.11.2026).
 
 Suchtreffer und Listen stehen im MVP in der Reihenfolge der Erfassung; eine
 alphabetische Sortierung ist eine spätere Erweiterung. Wo nach Datum sortiert
@@ -242,10 +277,9 @@ bleibt die konkrete visuelle Umsetzung:
 
 | Entscheidung | Gezielte Folgefrage |
 | --- | --- |
-| Visuelle Kennzeichnung | Mit welchen Mitteln (Farbe, Linie, Symbol, Text) werden Adoptionen, unbekannte Beziehungen und archivierte Personen in den Stammbaumansichten unterschieden? (Die Unterscheidbarkeit als solche ist beschlossen; für Listen und Suchtreffer siehe „Personenverwaltung“.) |
-| Diagrammtechnik | Welche Bibliothek oder Eigenlösung setzt die interaktive Ansicht um? |
+| Diagrammtechnik | Welche Bibliothek oder Eigenlösung setzt die interaktive Ansicht um? (Die klassische Ansicht ist eine Eigenlösung ohne Bibliothek.) |
 | Generationstiefe | Wie wird die einstellbare Tiefe (später) bedient? |
-| Archiv-Einblenden | Wie werden archivierte Personen (später) im Baum ein-/ausgeblendet und markiert? |
+| Archiv-Einblenden | Wie werden archivierte Personen (später) im Baum ein-/ausgeblendet und markiert? (Linienmuster für Adoptionen und unbekannte Beziehungen sind entschieden, siehe „Klassische Stammbaumansicht“; für Listen und Suchtreffer siehe „Personenverwaltung“.) |
 | Medien | Falls Medien später aufgenommen werden: wie werden sie in der UI dargestellt? |
 
 ## Prüfkriterien für eine spätere UI-Umsetzung

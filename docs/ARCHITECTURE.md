@@ -59,8 +59,10 @@ unabhängig davon gleich.
 ## Gemeinsame Datenbasis der Stammbaumansichten
 
 Beide Ansichten laden denselben fachlich gültigen Personen- und
-Beziehungsbestand über die Application-Schicht. Erst anschließend wählen sie
-eine ansichtsspezifische Darstellung. Ein UI-spezifischer Zustand wie ein
+Beziehungsbestand über die Application-Schicht, und zwar die Sanduhr um eine
+gewählte Person über denselben Anwendungsfall (`Stammbaumabfragen.sanduhr`,
+`src/application/stammbaum.ts`; entschieden am 29.11.2026). Erst anschließend
+wählen sie eine ansichtsspezifische Darstellung. Ein UI-spezifischer Zustand wie ein
 ausgewählter Ausschnitt, eine Zoomstufe oder ein geöffnetes Detail darf keine
 fachlichen Daten verändern.
 
@@ -189,8 +191,12 @@ Diese technischen Festlegungen gelten für das Datenbankschema
   Export eines Voll-Backups, damit die Sicherung keine Verweise ins Leere
   enthält und sich wieder importieren lässt. Ebenso liest der Anwendungsfall
   „Beziehungen einer Person“ seine Listen und Personen, damit jeder Verweis
-  seine Person findet (entschieden am 29.11.2026). In einer bereits laufenden
-  Transaktion bleibt es bei deren Art. Entschieden am 28.11.2026.
+  seine Person findet (entschieden am 29.11.2026). Der Anwendungsfall
+  „Sanduhr“ liest so den ganzen Bestand und bildet die Sanduhr im
+  Arbeitsspeicher; für den lokalen Bestand genügt das, ein gezieltes Laden
+  sehr großer Bestände steht in `docs/NACH_MVP.md` (entschieden am
+  29.11.2026). In einer bereits laufenden Transaktion bleibt es bei deren Art.
+  Entschieden am 28.11.2026.
 - **Personensuche:** Der Namensvergleich ist eine Domain-Regel (dieselbe
   Normalisierung wie beim Duplikatvergleich). Das Repository filtert deshalb im
   Speicher statt in SQL; für den lokalen Einzelbenutzer-Bestand genügt das.
@@ -255,13 +261,17 @@ README, Abschnitt „API“.
   die Personensuche mit `GET /api/personen?suche=…`. Die Beziehungen einer
   Person liefert `GET /api/personen/{id}/beziehungen` als Unterressource der
   Person; eine nicht erfasste Person ergibt `nicht-gefunden` statt leerer
-  Listen (entschieden am 29.11.2026). Die Bestätigung beim Entfernen einer
-  Partnerschaft steht im JSON-Inhalt des `DELETE`
+  Listen (entschieden am 29.11.2026). Ebenso liefert
+  `GET /api/personen/{id}/sanduhr` die Sanduhr um eine Person für beide
+  Stammbaumansichten (entschieden am 29.11.2026). Die Bestätigung beim
+  Entfernen einer Partnerschaft steht im JSON-Inhalt des `DELETE`
   (`bestaetigteLebensereignisIds`).
 - **Antworten:** Der Inhalt ist das Ergebnis des Anwendungsfalls unverändert,
   `{ "ok": true, "wert": … }` bzw. `{ "ok": false, "fehler": … }`. Status 200,
   nach dem Anlegen 201; 400 `ungueltige-eingabe`, 404 `nicht-gefunden`, 409
-  `verweise-bestehen` und `bestaetigung-erforderlich`, 422 `regel-verletzt`.
+  `verweise-bestehen`, `bestaetigung-erforderlich` und `archiviert` (Sanduhr
+  um eine archivierte Person, entschieden am 29.11.2026), 422
+  `regel-verletzt`.
   Ein unerwarteter Fehler ergibt 500 mit dem Code `unerwarteter-fehler` und
   einer verständlichen Meldung ohne Passwort; Einzelheiten stehen im Protokoll
   des Servers, das Angaben aus der Anfrage enthalten kann und lokal bleibt.
@@ -314,6 +324,13 @@ Diese technischen Festlegungen gelten für die Seiten unter `src/app`
 - **Eingaben erst nach der Hydrierung:** Formulare sind gesperrt, bis die
   Seite im Browser bereit ist. Vorher Getipptes übernähme React nicht, es
   ginge still verloren.
+- **Stammbaum ohne Messen:** Die klassische Ansicht berechnet die Lage aller
+  Boxen und Linien in einer reinen Funktion
+  (`src/app/stammbaum/_ui/anordnung.ts`) in festen Maßen (rem): Boxen sind
+  Schaltflächen in HTML, Linien SVG in denselben Einheiten. So lässt sich die
+  Anordnung ohne Browser testen, und es braucht weder eine
+  Diagrammbibliothek noch eine neue Abhängigkeit; die interaktive Ansicht
+  kann die Anordnung übernehmen (entschieden am 29.11.2026).
 - **Prüfung:** Komponenten werden als HTML über `react-dom/server` getestet,
   der API-Zugriff der Oberfläche gegen die echten Routen und PGlite. Der
   Durchstich im Browser bleibt eine Prüfung außerhalb der Testsuite; eine
@@ -345,9 +362,10 @@ Diese technischen Festlegungen gelten für die Seiten unter `src/app`
 - Die spätere technische Ausgestaltung von Authentifizierung und
   Autorisierung, falls Mehrbenutzerbetrieb erforderlich wird.
 - Eine Diagramm-Bibliothek oder konkrete Interaktionstechnik für die
-  Stammbaumansichten. Der funktionale Rahmen der interaktiven Ansicht
+  interaktive Ansicht. Die klassische Ansicht kommt ohne Bibliothek aus
+  (Abschnitt „Oberfläche“). Der funktionale Rahmen der interaktiven Ansicht
   (Navigation, Zoom/Verschieben, Zentrieren, Detailpanel; keine Filter im MVP)
-  ist festgelegt; die technische Umsetzung bleibt offen.
+  ist festgelegt; ihre technische Umsetzung bleibt offen bis P13.
 - Ein späterer GEDCOM-Export zusätzlich zum versionierten JSON-Format.
 - Die genaue Storage-Strategie für Medien, falls diese später in den Umfang
   aufgenommen werden.

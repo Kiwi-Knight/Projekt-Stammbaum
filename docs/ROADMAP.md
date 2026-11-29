@@ -634,6 +634,14 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Browserkonsole zeigte nur die erwarteten Statusmeldungen (409, 404, 400).
   Offene Fachentscheidungen und Annahmen zur Bestätigung stehen in
   `docs/OFFENE_PUNKTE.md`.
+- **Nachtrag (29.11.2026):** Die offene Fachentscheidung und die Annahmen aus
+  P12 sind entschieden und gelten wie umgesetzt (DOMAIN_MODEL, „Gemeinsame
+  Datenbasis und Darstellung“; UI_SPEC, „Klassische Stammbaumansicht“;
+  ARCHITECTURE, „API-Routen“, „Datenhaltung“ und „Oberfläche“); ein Nachtrag
+  im Code ist nicht nötig. Partner der Nachkommen und weitere Seitenlinien,
+  ein Einstieg aus der Hauptnavigation, Linien, die Boxen ausweichen, und ein
+  gezieltes Laden sehr großer Bestände sind Kandidaten für die Zeit nach dem
+  MVP (`docs/NACH_MVP.md`).
 
 ### P13 — UI: Interaktive Ansicht
 - **Inhalt:** Navigation zu einer Person, Zoomen/Verschieben, Zentrieren/
@@ -645,6 +653,12 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Ansicht genau einmal; der Lebend-Status wirkt einheitlich.
 - **Abhängigkeit:** P12.
 - **Doku-Kapitel:** UI_SPEC (Interaktive Stammbaumansicht, Datenschutz).
+- **Beachten:** Datenbasis ist die Sanduhr aus P12
+  (`GET /api/personen/{id}/sanduhr`; DOMAIN_MODEL, „Gemeinsame Datenbasis und
+  Darstellung“). Boxen, Linienmuster, Legende und Detailpanel wie in der
+  klassischen Ansicht (UI_SPEC, „Klassische Stammbaumansicht“, „Umsetzung“);
+  die Anordnung aus P12 (`src/app/stammbaum/_ui/anordnung.ts`) kann
+  übernommen werden. Entschieden am 29.11.2026.
 
 ## Querschnittliche Hinweise
 
