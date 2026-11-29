@@ -18,6 +18,7 @@ export function abrufUeber(api: Api): Abruf {
     "personen/[id]/archivieren": api.personArchivieren,
     "personen/[id]/wiederherstellen": api.personWiederherstellen,
     "personen/[id]/beziehungen": api.personBeziehungen,
+    "personen/[id]/sanduhr": api.personSanduhr,
     "eltern-kind-beziehungen": api.elternKindBeziehungen,
     "eltern-kind-beziehungen/[id]": api.elternKindBeziehung,
     partnerschaften: api.partnerschaften,

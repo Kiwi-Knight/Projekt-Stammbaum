@@ -21,6 +21,7 @@ import * as partnerschaftenRoute from "@/app/api/partnerschaften/route";
 import * as personArchivierenRoute from "@/app/api/personen/[id]/archivieren/route";
 import * as personBeziehungenRoute from "@/app/api/personen/[id]/beziehungen/route";
 import * as personRoute from "@/app/api/personen/[id]/route";
+import * as personSanduhrRoute from "@/app/api/personen/[id]/sanduhr/route";
 import * as personWiederherstellenRoute from "@/app/api/personen/[id]/wiederherstellen/route";
 import * as personenRoute from "@/app/api/personen/route";
 import { vollBackupAlsText } from "@/application/voll-backup";
@@ -344,6 +345,112 @@ describe("Beziehungen einer Person", () => {
   });
 });
 
+describe("Sanduhr um eine Person", () => {
+  it("liefert Mitte, Vorfahren, Nachkommen, Partner und Geschwister samt Beziehungen", async () => {
+    const anna = await legePersonAn({ vorname: "Anna" });
+    const carl = await legePersonAn({ vorname: "Carl" });
+    const dora = await legePersonAn({ vorname: "Dora" });
+    const emil = await legePersonAn({ vorname: "Emil" });
+    const fine = await legePersonAn({ vorname: "Fine" });
+    const beziehung = async (elternteil: Person, kind: Person) =>
+      (
+        await wert<{ elternKindBeziehung: ElternKindBeziehung }>(
+          api.elternKindBeziehungen.POST(
+            anfrage("POST", "/api/eltern-kind-beziehungen", {
+              elternteilId: elternteil.id,
+              kindId: kind.id,
+              typ: "biologisch",
+            }),
+          ),
+          201,
+        )
+      ).elternKindBeziehung;
+    const annaCarl = await beziehung(anna, carl);
+    const carlEmil = await beziehung(carl, emil);
+    const annaFine = await beziehung(anna, fine);
+    const { partnerschaft } = await wert<{ partnerschaft: Partnerschaft }>(
+      api.partnerschaften.POST(
+        anfrage("POST", "/api/partnerschaften", {
+          personIds: [carl.id, dora.id],
+        }),
+      ),
+      201,
+    );
+    const pfad = `/api/personen/${carl.id}/sanduhr`;
+
+    const sanduhr = await wert(
+      api.personSanduhr.GET(anfrage("GET", pfad), mitId(carl.id)),
+    );
+
+    expect(sanduhr).toStrictEqual({
+      mitteId: carl.id,
+      knoten: [
+        { person: carl, rolle: "mitte", generation: 0, ueber: null },
+        { person: anna, rolle: "vorfahr", generation: -1, ueber: carl.id },
+        { person: emil, rolle: "nachkomme", generation: 1, ueber: carl.id },
+        { person: dora, rolle: "partner", generation: 0, ueber: carl.id },
+        { person: fine, rolle: "geschwister", generation: 0, ueber: anna.id },
+      ],
+      elternKindBeziehungen: [annaCarl, carlEmil, annaFine],
+      partnerschaften: [{ partnerschaft, lebensereignisse: [] }],
+    });
+  });
+
+  it("meldet eine archivierte Person (409), eine nicht erfasste (404), eine ungültige ID und Suchparameter (400)", async () => {
+    const anna = await legePersonAn({ vorname: "Anna" });
+    await wert(
+      api.personArchivieren.POST(
+        anfrage("POST", `/api/personen/${anna.id}/archivieren`),
+        mitId(anna.id),
+      ),
+    );
+    const unbekannt = "00000000-0000-4000-8000-000000000099";
+    const pfad = (id: string) => `/api/personen/${id}/sanduhr`;
+
+    await expect(
+      fehler(
+        api.personSanduhr.GET(anfrage("GET", pfad(anna.id)), mitId(anna.id)),
+        409,
+      ),
+    ).resolves.toStrictEqual({
+      code: "archiviert",
+      meldung:
+        "Die Sanduhr kann nicht gezeigt werden. „Anna N. N.“ ist archiviert und deshalb in den Stammbaumansichten ausgeblendet. Nach dem Wiederherstellen erscheint die Person dort wieder.",
+    });
+    await expect(
+      fehler(
+        api.personSanduhr.GET(
+          anfrage("GET", pfad(unbekannt)),
+          mitId(unbekannt),
+        ),
+        404,
+      ),
+    ).resolves.toMatchObject({ code: "nicht-gefunden" });
+    await expect(
+      fehler(
+        api.personSanduhr.GET(anfrage("GET", pfad("abc")), mitId("abc")),
+        400,
+      ),
+    ).resolves.toMatchObject({
+      code: "ungueltige-eingabe",
+      eingabefehler: [{ feld: "id" }],
+    });
+    await expect(
+      fehler(
+        api.personSanduhr.GET(
+          anfrage("GET", `${pfad(anna.id)}?tiefe=2`),
+          mitId(anna.id),
+        ),
+        400,
+      ),
+    ).resolves.toMatchObject({
+      code: "ungueltige-eingabe",
+      meldung:
+        "Die Anfrage kann nicht verarbeitet werden. Nicht vorgesehene Suchparameter: tiefe.",
+    });
+  });
+});
+
 describe("Beziehungen, Partnerschaften und Lebensereignisse", () => {
   it("legt eine Eltern-Kind-Beziehung an, ändert und entfernt sie; ein Selbstbezug ergibt 422", async () => {
     const anna = await legePersonAn({ vorname: "Anna" });
@@ -630,6 +737,7 @@ describe("Routen-Dateien", () => {
       personBeziehungenRoute,
       serverApi.personBeziehungen,
     ],
+    ["/api/personen/[id]/sanduhr", personSanduhrRoute, serverApi.personSanduhr],
     [
       "/api/eltern-kind-beziehungen",
       elternKindBeziehungenRoute,

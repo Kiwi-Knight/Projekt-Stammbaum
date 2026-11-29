@@ -13,6 +13,10 @@ export default function Startseite() {
           <Link href="/personen">Personen</Link>: erfassen, suchen, bearbeiten,
           archivieren und löschen
         </li>
+        <li>
+          Stammbaum: die klassische Ansicht als Sanduhr um eine Person, auf der
+          Seite der Person über „Im Stammbaum zeigen“
+        </li>
       </ul>
     </>
   );

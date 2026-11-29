@@ -27,13 +27,23 @@ function anzeigewert(person: Person, name: Feldname): Anzeigewert {
     : { text, erfasst: true };
 }
 
-/** Alle Angaben einer Person, gegliedert wie das Formular. */
-export function PersonAngaben({ person }: { readonly person: Person }) {
+/**
+ * Alle Angaben einer Person, gegliedert wie das Formular. `ueberschrift` ist
+ * die Ebene der Gruppenüberschriften, etwa „h3“ im Detailpanel des
+ * Stammbaums.
+ */
+export function PersonAngaben({
+  person,
+  ueberschrift: Ueberschrift = "h2",
+}: {
+  readonly person: Person;
+  readonly ueberschrift?: "h2" | "h3";
+}) {
   return (
     <div className="angaben">
       {FELDGRUPPEN.map((gruppe) => (
         <section key={gruppe.titel}>
-          <h2>{gruppe.titel}</h2>
+          <Ueberschrift>{gruppe.titel}</Ueberschrift>
           <dl>
             {gruppe.felder.map((name) => {
               const { text, erfasst } = anzeigewert(person, name);

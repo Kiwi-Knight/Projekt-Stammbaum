@@ -33,6 +33,7 @@ export const HTTP_STATUS = {
   "nicht-gefunden": 404,
   "verweise-bestehen": 409,
   "bestaetigung-erforderlich": 409,
+  archiviert: 409,
   "regel-verletzt": 422,
 } as const;
 

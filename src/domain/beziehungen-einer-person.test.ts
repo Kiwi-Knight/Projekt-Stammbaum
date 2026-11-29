@@ -88,7 +88,7 @@ const LEER: Beziehungsbestand = {
 };
 
 describe("ordneBeziehungen", () => {
-  it("trennt Eltern und Kinder und behält die Erfassungsreihenfolge", () => {
+  it("trennt Eltern und Kinder; die Eltern bleiben in Erfassungsreihenfolge", () => {
     const liese = beziehung(1, LIESE, PAULA);
     const zuTim = beziehung(2, PAULA, TIM, "adoptiert");
     const hans = beziehung(3, HANS, PAULA, "adoptiert");
@@ -105,6 +105,54 @@ describe("ordneBeziehungen", () => {
     expect(ergebnis.eltern).toStrictEqual([liese, hans, grete]);
     expect(ergebnis.kinder).toStrictEqual([zuTim]);
     expect(ergebnis.personen).toStrictEqual([LIESE, HANS, GRETE, TIM]);
+  });
+
+  it("ordnet die Kinder in Geburtsfolge, Kinder mit unbekanntem Geburtsdatum am Ende in Erfassungsreihenfolge", () => {
+    const geboren = (nummer: number, vorname: string, datum: Teildatum) =>
+      erstellePerson(personIdSchema().parse(uuid(nummer)), {
+        vorname,
+        geburtsdatum: datum,
+      });
+    const jahr1985 = geboren(11, "Jahr 1985", jahr(1985));
+    const unbekannt = geboren(12, "Unbekannt", UNBEKANNT);
+    const juni1980 = geboren(13, "Juni 1980", {
+      praezision: "monat",
+      jahr: 1980,
+      monat: 6,
+    });
+    const jahr1980 = geboren(14, "Jahr 1980", jahr(1980));
+    const auchUnbekannt = geboren(15, "Auch unbekannt", UNBEKANNT);
+    const zu1985 = beziehung(1, PAULA, jahr1985);
+    const zuUnbekannt = beziehung(2, PAULA, unbekannt, "adoptiert");
+    const zuJuni1980 = beziehung(3, PAULA, juni1980);
+    const zuJahr1980 = beziehung(4, PAULA, jahr1980, "sozial");
+    const zuAuchUnbekannt = beziehung(5, PAULA, auchUnbekannt);
+    // Ohne erfasste Person gilt das Geburtsdatum als unbekannt.
+    const zuFehlender = beziehung(6, PAULA, KLARA);
+
+    const { kinder } = ordneBeziehungen(PAULA.id, {
+      ...LEER,
+      personen: [PAULA, jahr1985, unbekannt, juni1980, jahr1980, auchUnbekannt],
+      elternKindBeziehungen: [
+        zu1985,
+        zuUnbekannt,
+        zuJuni1980,
+        zuJahr1980,
+        zuAuchUnbekannt,
+        zuFehlender,
+      ],
+    });
+
+    // „1980“ beginnt vor „Juni 1980“ (DOMAIN_MODEL, „Sortierung gemischter
+    // Präzision“); unbekannte Daten behaupten keine Reihenfolge.
+    expect(kinder).toStrictEqual([
+      zuJahr1980,
+      zuJuni1980,
+      zu1985,
+      zuUnbekannt,
+      zuAuchUnbekannt,
+      zuFehlender,
+    ]);
   });
 
   it("ordnet Partnerschaften nach ihrem frühesten datierten Ereignis, solche ohne Datum ans Ende", () => {

@@ -59,7 +59,7 @@ Benutzer und ist nur über `localhost` erreichbar.
 | `src/domain` | Fachlogik, ohne React und ohne Datenbankcode |
 | `src/application` | Anwendungsfälle und Repository-Schnittstellen |
 | `src/infrastructure` | PostgreSQL-Repositories, Migrationen, Konfiguration (Schema, Repositories und Migrationen unter `src/infrastructure/db`), Dateizugriffe für Sicherungen (`src/infrastructure/dateien`) |
-| `src/app` | Oberfläche und serverseitige Routen (Next.js): Personen samt ihren Beziehungen unter `src/app/personen`, gemeinsame Bausteine der Oberfläche in `src/app/_ui`, die API unter `src/app/api` |
+| `src/app` | Oberfläche und serverseitige Routen (Next.js): Personen samt ihren Beziehungen unter `src/app/personen`, die klassische Stammbaumansicht unter `src/app/stammbaum`, gemeinsame Bausteine der Oberfläche in `src/app/_ui`, die API unter `src/app/api` |
 | `scripts` | Befehle `db:migrate`, `db:seed`, `db:export` und `db:import` |
 | `tests` | Projektweite Prüfungen (localhost-Bindung, Schichtengrenzen) und Tests der Anwendungsfälle gegen PGlite (`tests/testdatenbank.ts`) |
 
@@ -173,6 +173,17 @@ Nach `npm run dev` (oder `npm run build` und `npm start`) unter
   erfasst sein. Die Oberfläche bietet zwei Elternplätze; sind mehr
   Elternbeziehungen erfasst, erscheinen trotzdem alle. Wird eine Partnerschaft
   entfernt, nennt die Rückfrage ihre Lebensereignisse, die mitentfernt werden.
+  Kinder stehen in Geburtsfolge, Kinder mit unbekanntem Geburtsdatum am Ende.
+- **Stammbaum, klassische Ansicht** (`/stammbaum/{id}`, auf der Seite einer
+  Person über „Im Stammbaum zeigen“): die Sanduhr um die Person über alle
+  Generationen, Vorfahren oben, Nachkommen unten, Partner rechts und
+  Geschwister links. Jede Person steht in genau einer Box, die nur ihren
+  Anzeigenamen zeigt; führen mehrere Wege zu ihr, führt eine Linie je
+  Beziehung zu derselben Box. Das Linienmuster zeigt die Art der
+  Eltern-Kind-Beziehung (Legende), ein Klick auf eine Box zeigt im
+  Detailpanel alle Angaben der Person und ihre Beziehungen in dieser Ansicht.
+  Archivierte Personen sind ausgeblendet; um eine archivierte Person gibt es
+  keine Sanduhr.
 - Warnungen, etwa zu einer möglichen Doppelerfassung oder einem Status, der
   einer Scheidung widerspricht, erscheinen nach dem Speichern als Hinweise.
   Sie blockieren nie. Blockierende Regeln (etwa ein Kreis in der Abstammung,
@@ -186,8 +197,9 @@ Anwendungsfälle zu (`src/app/api`, beschrieben in `src/app/api/_api/api.ts`).
 Jede Antwort ist das Ergebnis des Anwendungsfalls als JSON,
 `{ "ok": true, "wert": … }` oder `{ "ok": false, "fehler": { "code": …, "meldung": … } }`.
 Der HTTP-Status folgt aus dem Code: 400 `ungueltige-eingabe`, 404
-`nicht-gefunden`, 409 `verweise-bestehen` und `bestaetigung-erforderlich`, 422
-`regel-verletzt`, 500 `unerwarteter-fehler`; nach dem Anlegen 201.
+`nicht-gefunden`, 409 `verweise-bestehen`, `bestaetigung-erforderlich` und
+`archiviert`, 422 `regel-verletzt`, 500 `unerwarteter-fehler`; nach dem
+Anlegen 201.
 
 | Methode und Pfad | Zweck |
 | --- | --- |
@@ -196,6 +208,7 @@ Der HTTP-Status folgt aus dem Code: 400 `ungueltige-eingabe`, 404
 | `GET`, `PATCH`, `DELETE /api/personen/{id}` | Person laden, ändern, löschen (blockiert, solange Verweise bestehen) |
 | `POST /api/personen/{id}/archivieren` und `…/wiederherstellen` | Person archivieren bzw. wiederherstellen |
 | `GET /api/personen/{id}/beziehungen` | Eltern, Kinder und Partnerschaften der Person samt Lebensereignissen und beteiligten Personen, geordnet für die Anzeige |
+| `GET /api/personen/{id}/sanduhr` | Sanduhr um die Person für die Stammbaumansichten: Vorfahren, Nachkommen, Partner und Geschwister, jede Person einmal, ohne archivierte, samt den Beziehungen zwischen ihnen; 409 `archiviert` für eine archivierte Person |
 | `POST /api/eltern-kind-beziehungen`, `PATCH` und `DELETE …/{id}` | Eltern-Kind-Beziehung anlegen, ändern, entfernen |
 | `POST /api/partnerschaften`, `PATCH` und `DELETE …/{id}` | Partnerschaft anlegen, ändern, entfernen; das Mitentfernen ihrer Ereignisse bestätigt `{ "bestaetigteLebensereignisIds": […] }` |
 | `POST /api/lebensereignisse`, `PATCH` und `DELETE …/{id}` | Lebensereignis anlegen, ändern, entfernen |

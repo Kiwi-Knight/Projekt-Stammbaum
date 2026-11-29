@@ -21,7 +21,9 @@
  *   geführt löschen; `POST /api/personen/{id}/archivieren` und
  *   `…/wiederherstellen`; `GET /api/personen/{id}/beziehungen`: Eltern,
  *   Kinder und Partnerschaften der Person samt Lebensereignissen und den
- *   übrigen beteiligten Personen.
+ *   übrigen beteiligten Personen; `GET /api/personen/{id}/sanduhr`: die
+ *   Sanduhr um die Person für die Stammbaumansichten (409 „archiviert“ für
+ *   eine archivierte Person).
  * - `POST /api/eltern-kind-beziehungen`, `POST /api/partnerschaften`,
  *   `POST /api/lebensereignisse`: anlegen; `PATCH` und `DELETE` unter
  *   `…/{id}`: ändern und entfernen. Beim Entfernen einer Partnerschaft
@@ -44,6 +46,7 @@ import { erstelleEreignisverwaltung } from "@/application/lebensereignisse";
 import { erstellePartnerschaftsverwaltung } from "@/application/partnerschaften";
 import { erstellePersonenverwaltung } from "@/application/personen";
 import type { Repositories } from "@/application/repositories";
+import { erstelleStammbaumabfragen } from "@/application/stammbaum";
 import {
   exportiereVollBackup,
   vollBackupAlsText,
@@ -107,6 +110,7 @@ export function erstelleApi(umgebung: ApiUmgebung) {
       elternKind: erstelleElternKindVerwaltung(fall),
       partnerschaften: erstellePartnerschaftsverwaltung(fall),
       ereignisse: erstelleEreignisverwaltung(fall),
+      stammbaum: erstelleStammbaumabfragen(fall),
     };
   }
   type Anwendungsfaelle = ReturnType<typeof anwendungsfaelle>;
@@ -216,6 +220,9 @@ export function erstelleApi(umgebung: ApiUmgebung) {
     },
     personBeziehungen: {
       GET: mitId((faelle, id) => faelle.personen.beziehungen(id)),
+    },
+    personSanduhr: {
+      GET: mitId((faelle, id) => faelle.stammbaum.sanduhr(id)),
     },
     elternKindBeziehungen: {
       POST: anlegen((faelle, angaben) => faelle.elternKind.legeAn(angaben)),

@@ -409,3 +409,202 @@ li.archiviert > .eintrag a,
 .bestaetigung .meldung {
   margin: 0.5rem 0;
 }
+
+/* Klassische Stammbaumansicht: die Sanduhr um eine Person. */
+
+main:has(.stammbaumseite),
+body:has(.stammbaumseite) .kopfzeile nav {
+  max-width: 90rem;
+}
+
+.legende h2 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.legende ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legende li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legende .muster {
+  width: 3rem;
+  height: 1rem;
+}
+
+.stammbaumseite .ansicht {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+@media (min-width: 64rem) {
+  .stammbaumseite .ansicht {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+  }
+}
+
+.sanduhr-rahmen {
+  max-height: 75vh;
+  overflow: auto;
+  border: 1px solid var(--rand);
+  border-radius: 0.5rem;
+  background: var(--flaeche);
+}
+
+.sanduhr {
+  position: relative;
+  margin: 0 auto;
+}
+
+.sanduhr-linien {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Linien in rem: 0.125 sind bei normaler Schriftgröße 2 Pixel. Die Art einer
+   Eltern-Kind-Beziehung zeigt das Muster, nicht nur die Farbe. */
+.linie {
+  fill: none;
+  stroke: var(--text-leise);
+  stroke-width: 0.125;
+}
+
+.linie.adoptiert {
+  stroke-dasharray: 0.6 0.3;
+}
+
+.linie.sozial {
+  stroke-dasharray: 0.02 0.3;
+  stroke-linecap: round;
+  stroke-width: 0.16;
+}
+
+.linie.unbekannt {
+  stroke-dasharray: 0.6 0.25 0.02 0.25;
+  stroke-linecap: round;
+}
+
+.linie.partnerschaft {
+  stroke: var(--akzent);
+  stroke-width: 0.1875;
+}
+
+.sanduhr .generation {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sanduhr .generation > li {
+  position: absolute;
+}
+
+/* Die Box zeigt nur den Anzeigenamen. Lange Namen brechen an Wortgrenzen
+   und Bindestrichen um, notfalls mit Silbentrennung; nach drei Zeilen endet
+   der Name mit „…“, vollständig steht er im Tooltip und im Detailpanel. */
+.box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--rand);
+  border-radius: 0.5rem;
+  background: var(--hintergrund);
+  font-size: 0.95rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.box .name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.box.mitte {
+  border: 2px solid var(--akzent);
+  font-weight: 600;
+}
+
+.box[aria-pressed="true"] {
+  background: var(--flaeche);
+  box-shadow: 0 0 0 3px var(--akzent);
+}
+
+.box:focus-visible {
+  outline: 3px solid var(--akzent);
+  outline-offset: 3px;
+}
+
+.detailpanel {
+  padding: 0 1rem 0.75rem;
+  border: 1px solid var(--rand);
+  border-radius: 0.5rem;
+}
+
+@media (min-width: 64rem) {
+  .detailpanel {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow: auto;
+  }
+}
+
+.detailpanel h2 {
+  overflow-wrap: anywhere;
+}
+
+.detailpanel .angaben dl {
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+}
+
+.detailpanel .verweise {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.beziehungsangaben {
+  margin: 0;
+}
+
+.beziehungsangaben dt {
+  margin-top: 0.5rem;
+  color: var(--text-leise);
+}
+
+.beziehungsangaben dd {
+  margin: 0.15rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+button.verweis {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--akzent);
+  text-align: left;
+  text-decoration: underline;
+}

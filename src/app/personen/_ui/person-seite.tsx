@@ -202,6 +202,11 @@ export function PersonSeite({ id }: { readonly id: string }) {
       ) : (
         <>
           <div className="aktionen">
+            {!person.archiviert && (
+              <Link href={`/stammbaum/${person.id}`} className="knopf">
+                Im Stammbaum zeigen
+              </Link>
+            )}
             <button
               type="button"
               onClick={() => beginne("bearbeiten")}

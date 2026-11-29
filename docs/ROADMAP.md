@@ -65,7 +65,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | P10 | API-Routen | erledigt |
 | P11 | UI: Personenverwaltung | erledigt |
 | P11b | UI: Beziehungen, Partnerschaften & Ereignisse | erledigt |
-| P12 | UI: Klassische Ansicht | offen |
+| P12 | UI: Klassische Ansicht | erledigt |
 | P13 | UI: Interaktive Ansicht | offen |
 
 ## Pakete
@@ -557,7 +557,8 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   entfernt und erneut mit allen drei gefragt. Die Browserkonsole zeigte nur
   die erwarteten Statusmeldungen (422, 409), keine Fehler von React. Annahmen
   zur Bestätigung stehen in `docs/OFFENE_PUNKTE.md`.
-- **Nachtrag (29.11.2026):** Die offenen Punkte aus P11b sind entschieden. Die
+- **Nachtrag (29.11.2026, Reihenfolge der Kinder umgesetzt mit P12):** Die
+  offenen Punkte aus P11b sind entschieden. Die
   Annahmen gelten wie umgesetzt (UI_SPEC, „Beziehungen einer Person“;
   DOMAIN_MODEL, „Partnerschaft“; ARCHITECTURE, „API-Routen“, „Datenhaltung“
   und „Oberfläche“). Neu ist, dass die Kinder einer Person in Geburtsfolge
@@ -587,6 +588,52 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Regeln der Domain. Die Box zeigt den Anzeigenamen aus derselben
   Domain-Funktion wie P11 (UI_SPEC, „Umgang mit Personen- und
   Beziehungsdaten“); wie lange Namen umbrechen, wird hier festgelegt.
+- **Ergebnis:** Vorab umgesetzt: der Nachtrag zu P11b. `ordneBeziehungen`
+  ordnet die Kinder in Geburtsfolge, Kinder mit unbekanntem Geburtsdatum am
+  Ende in Erfassungsreihenfolge, mit Test; die Seite einer Person übernimmt
+  das über die API. Neu sind die Domain-Funktion `bildeSanduhr`
+  (`src/domain/sanduhr.ts`), der Anwendungsfall `Stammbaumabfragen.sanduhr`
+  (`src/application/stammbaum.ts`) und die Route
+  `GET /api/personen/{id}/sanduhr`. Sie liefern die Vorfahren und Nachkommen
+  der gewählten Person über alle Generationen, ihre Partner und Geschwister,
+  jede Person genau einmal über den kürzesten Weg, samt allen Beziehungen
+  zwischen diesen Personen. Archivierte Personen fehlen, ebenso alles, was
+  nur über sie erreichbar wäre. Kinder und Partnerschaften folgen denselben
+  Regeln wie auf der Seite einer Person. Gelesen wird in einer nur lesenden
+  Transaktion; um eine archivierte Person gibt es keine Sanduhr (neuer
+  Fehler `archiviert`, 409). Die Seite einer Person öffnet mit „Im Stammbaum
+  zeigen“ die klassische Ansicht (`/stammbaum/{id}`, `src/app/stammbaum`).
+  Sie zeigt eine Zeile je Generation, Partner rechts und
+  Geschwister links der gewählten Person. Jede Box zeigt nur den
+  Anzeigenamen; lange Namen brechen höchstens dreizeilig um und stehen
+  vollständig im Tooltip. Jede Beziehung hat eine eigene Linie, deren Muster
+  die Art zeigt (Legende). Das Detailpanel zeigt Lebensdaten, alle Angaben
+  und die Beziehungen in dieser Ansicht als Text. Die Anordnung berechnet
+  eine reine Funktion ohne Messen (`src/app/stammbaum/_ui/anordnung.ts`);
+  neue Abhängigkeiten gibt es keine. Tests: `src/domain/sanduhr.test.ts`,
+  ein neuer Fall in `src/domain/beziehungen-einer-person.test.ts`,
+  `tests/stammbaum.test.ts` (Anwendungsfall mit dem Beispielstammbaum), neue
+  Fälle in `tests/api.test.ts`, `src/app/stammbaum/_ui/anordnung.test.ts`,
+  `src/app/stammbaum/_ui/komponenten.test.tsx` und
+  `tests/oberflaeche-stammbaum.test.ts` (API-Zugriff der Ansicht gegen die
+  echten Routen und PGlite; dieselben Personen und Beziehungen wie die
+  Datenquelle). Am 29.11.2026 im Browser geprüft: headless Chrome gegen
+  `next start` und `next dev` mit einer eigenen, danach gelöschten
+  Prüfdatenbank samt Beispielstammbaum, je 23 Prüfungen bestanden. Um Hans
+  stehen Karl und Erika oben, Liese links, Grete rechts, Jürgen und Paula
+  darunter und Tim als Enkel; der archivierte Erich fehlt. Acht Boxen stehen
+  für acht Personen, zehn Linien für zehn Beziehungen. Um Paula stehen drei
+  Eltern; Karl und Erika sind über Liese und über Hans ihre Großeltern und
+  stehen trotzdem je einmal da, mit zwei Linien. Die Boxen zeigen nur den
+  Namen und überlappen nicht. Adoption ist gestrichelt, soziale Elternschaft
+  gepunktet, eine unbekannte Art strichpunktiert. Ein langer Doppelname
+  bricht in drei Zeilen um. Gewählt wurde per Klick, per Tastatur und über
+  das Panel. Eine archivierte Person, eine nicht erfasste Person und eine
+  ungültige ID ergaben verständliche Meldungen. Im schmalen Fenster rollt
+  die Sanduhr in ihrem Rahmen, und das Panel steht darunter. Die
+  Browserkonsole zeigte nur die erwarteten Statusmeldungen (409, 404, 400).
+  Offene Fachentscheidungen und Annahmen zur Bestätigung stehen in
+  `docs/OFFENE_PUNKTE.md`.
 
 ### P13 — UI: Interaktive Ansicht
 - **Inhalt:** Navigation zu einer Person, Zoomen/Verschieben, Zentrieren/
