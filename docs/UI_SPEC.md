@@ -39,8 +39,8 @@ Personen- und Beziehungsbestands.
   geöffnete Detailansicht, darf keine fachlichen Daten verändern.
 
 Suche sowie das Anlegen, Bearbeiten und Archivieren von Personen bleiben
-gemeinsame Anwendungsfunktionen. Ihr konkretes Bedienmuster wird hier nicht
-vorweggenommen.
+gemeinsame Anwendungsfunktionen außerhalb der beiden Ansichten; wie sie im MVP
+bedient werden, steht im Abschnitt „Personenverwaltung“.
 
 ## Klassische Stammbaumansicht
 
@@ -146,6 +146,30 @@ werden weder Medienverwaltung noch Medienbedienelemente vorausgesetzt. Falls
 Medien später aufgenommen werden, müssen ihre Speicherung und Darstellung über
 die gemeinsame Daten- und Storage-Grenze erfolgen.
 
+## Personenverwaltung
+
+Für Liste, Suche und die Seite einer Person gilt im MVP (entschieden am
+29.11.2026):
+
+- **Listen und Suchtreffer** zeigen den Anzeigenamen und daneben die bekannten
+  Lebensdaten, etwa „\* Juni 1920 · † 1990“; ein unbekanntes Datum entfällt.
+  „geb.“ bleibt dem Geburtsnamen im Anzeigenamen vorbehalten.
+- **Archivierte Personen** tragen in Listen und Suchtreffern die Textmarke
+  „archiviert“, ihr Name erscheint gedämpft. Die Kennzeichnung hängt nicht
+  allein an der Farbe. Wie die Stammbaumansichten archivierte Personen später
+  markieren, bleibt offen (siehe „Bewusst weiterhin offene Fragen zur UI“).
+- **Seite einer Person:** Sie zeigt alle Angaben, gegliedert wie das Formular
+  (Name, Zur Person, Geburt, Tod und Begräbnis, Notizen). Ein nicht erfasster
+  Text erscheint als „nicht erfasst“, ein unbekanntes Datum als „unbekannt“.
+- **Geführtes Löschen:** Zuerst fragt die Seite, ob die Person endgültig
+  gelöscht werden soll, dann versucht sie das Löschen. Ob Verweise es
+  blockieren, entscheidet der Anwendungsfall, nicht die Oberfläche. Bestehen
+  Verweise, bleibt alles unverändert; die Seite nennt dann jeden Verweis mit
+  den Anzeigenamen der beteiligten Personen, bei Partnerschaften samt ihren
+  Lebensereignissen, und bietet „Stattdessen archivieren“ an. Eine eigene
+  Vorschau der Verweise vor der Rückfrage gibt es nicht, weil die Seite einer
+  Person ihre Beziehungen ohnehin zeigt.
+
 ## Datenschutz lebender Personen
 
 Die Anwendung ist im MVP privat und lokal; öffentliche Darstellung und
@@ -168,7 +192,7 @@ bleibt die konkrete visuelle Umsetzung:
 
 | Entscheidung | Gezielte Folgefrage |
 | --- | --- |
-| Visuelle Kennzeichnung | Mit welchen Mitteln (Farbe, Linie, Symbol, Text) werden Adoptionen, unbekannte Beziehungen und archivierte Personen unterschieden? (Die Unterscheidbarkeit als solche ist beschlossen.) |
+| Visuelle Kennzeichnung | Mit welchen Mitteln (Farbe, Linie, Symbol, Text) werden Adoptionen, unbekannte Beziehungen und archivierte Personen in den Stammbaumansichten unterschieden? (Die Unterscheidbarkeit als solche ist beschlossen; für Listen und Suchtreffer siehe „Personenverwaltung“.) |
 | Diagrammtechnik | Welche Bibliothek oder Eigenlösung setzt die interaktive Ansicht um? |
 | Generationstiefe | Wie wird die einstellbare Tiefe (später) bedient? |
 | Archiv-Einblenden | Wie werden archivierte Personen (später) im Baum ein-/ausgeblendet und markiert? |

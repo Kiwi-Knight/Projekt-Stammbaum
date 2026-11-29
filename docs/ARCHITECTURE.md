@@ -278,6 +278,39 @@ README, Abschnitt „API“.
   protokolliert, und der Server läuft weiter. Die Befehle `db:seed`,
   `db:export` und `db:import` arbeiten mit einer Verbindung.
 
+## Oberfläche
+
+Diese technischen Festlegungen gelten für die Seiten unter `src/app`
+(entschieden am 29.11.2026):
+
+- **Nur über die API:** Seiten und Komponenten lesen und schreiben Daten
+  ausschließlich über die API-Routen (`src/app/_ui/api-client.ts`), nie über
+  Anwendungsfälle oder Repositories direkt. So bleibt die API der einzige
+  Zugang zu den Daten, an dem später auch Anmeldung und Zugriffsrechte
+  ansetzen. Domain-Funktionen ohne Datenzugriff (Anzeigename, Lesen und
+  Formatieren von Teildaten, Wertelisten) nutzt die Oberfläche unverändert,
+  statt sie nachzubauen. Gemeinsame Bausteine liegen in `src/app/_ui`, die
+  eines Bereichs in `src/app/<bereich>/_ui`; Ordner, deren Name mit `_`
+  beginnt, liefert Next.js nicht als Seiten aus.
+- **Ändern als Teiländerung:** Ein Formular sendet beim Ändern nur die
+  geänderten Angaben; ohne Änderung sendet es nichts und meldet „Es wurde
+  nichts geändert.“. Unberührte Angaben gehen so nicht erneut durch Eingabe
+  und Prüfung.
+- **Zustand in Adresse und Arbeitsspeicher:** Der Suchbegriff steht in der
+  Adresse (`/personen?suche=…`), damit der Weg zurück zu denselben Treffern
+  führt; er landet damit im Verlauf des lokalen Browsers. Rückmeldungen über
+  einen Seitenwechsel hinweg („… ist angelegt.“ samt Warnungen) liegen nur im
+  Arbeitsspeicher der Seite, nie in der Adresse, in Cookies oder im Speicher
+  des Browsers.
+- **Eingaben erst nach der Hydrierung:** Formulare sind gesperrt, bis die
+  Seite im Browser bereit ist. Vorher Getipptes übernähme React nicht, es
+  ginge still verloren.
+- **Prüfung:** Komponenten werden als HTML über `react-dom/server` getestet,
+  der API-Zugriff der Oberfläche gegen die echten Routen und PGlite. Der
+  Durchstich im Browser bleibt eine Prüfung außerhalb der Testsuite; eine
+  Abhängigkeit für automatisierte Browser-Tests gibt es im MVP nicht
+  (`docs/NACH_MVP.md`).
+
 ## Qualitäts- und Entscheidungsstrategie
 
 - Änderungen bearbeiten jeweils einen klar abgegrenzten Anwendungsfall.

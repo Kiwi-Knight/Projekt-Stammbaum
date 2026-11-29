@@ -475,6 +475,12 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   verständliche Meldungen. Die Browserkonsole zeigte nur die erwarteten
   Statusmeldungen (409, 404, 400) und das fehlende Favicon, keine Fehler von
   React. Annahmen zur Bestätigung stehen in `docs/OFFENE_PUNKTE.md`.
+- **Nachtrag (29.11.2026):** Die Annahmen aus P11 sind bestätigt und stehen in
+  UI_SPEC („Personenverwaltung“) und ARCHITECTURE („Oberfläche“); der Code
+  bleibt unverändert. Automatisierte Browser-Tests sind Kandidat für die Zeit
+  nach dem MVP (`docs/NACH_MVP.md`). Neu ist ein schlichtes Favicon, damit die
+  Browserkonsole bei Durchstichen nur echte Meldungen zeigt; umzusetzen als
+  Nachtrag zu P11 vor P11b.
 
 ### P11b — UI: Beziehungen, Partnerschaften und Lebensereignisse
 - **Inhalt:** Ausgehend von einer Person ihre Eltern-Kind-Beziehungen (MVP:
@@ -494,12 +500,16 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 - **Doku-Kapitel:** UI_SPEC (Gemeinsame Datenbasis, Umgang mit Personen- und
   Beziehungsdaten), DOMAIN_MODEL (Eltern-Kind-Beziehung, Partnerschaft,
   Lebensereignis).
-- **Beachten:** Entschieden am 28.11.2026 (offener Punkt aus P10). Hat eine
-  Person mehr als zwei Elternbeziehungen (im Beispielstammbaum: Paula), darf
-  keine davon verloren gehen oder unsichtbar werden; wie die Oberfläche das
-  zeigt, wird hier festgelegt (weitere Elternplätze sind eine spätere
-  Erweiterung, DOMAIN_MODEL „Eltern-Kind-Beziehung“). Anzeigenamen aus
-  derselben Domain-Funktion wie in P11.
+- **Beachten:** **Zuerst** den Nachtrag zu P11 umsetzen: ein schlichtes,
+  neutrales Favicon als Datei `src/app/icon.svg`, ohne neue Abhängigkeit;
+  entschieden am 29.11.2026. Entschieden am 28.11.2026 (offener Punkt aus
+  P10): Hat eine Person mehr als zwei Elternbeziehungen (im
+  Beispielstammbaum: Paula), darf keine davon verloren gehen oder unsichtbar
+  werden; wie die Oberfläche das zeigt, wird hier festgelegt (weitere
+  Elternplätze sind eine spätere Erweiterung, DOMAIN_MODEL
+  „Eltern-Kind-Beziehung“). Anzeigenamen aus derselben Domain-Funktion wie in
+  P11; Liste, Suche und Seite einer Person folgen UI_SPEC
+  („Personenverwaltung“).
 
 ### P12 — UI: Klassische Ansicht
 - **Inhalt:** Eigene einfache Darstellung aus der gemeinsamen Datenbasis als

@@ -176,6 +176,21 @@ zu beachten ist.
     bleiben importierbar und gelten als Voll-Backup. Kommen Medien hinzu,
     gehören auch die Dateien in die Sicherung, etwa als ZIP neben dem JSON.
 
+### Prüfung der Oberfläche
+
+- **Automatisierte Browser-Tests**
+  - MVP: Komponenten werden als HTML über `react-dom/server` geprüft, der
+    API-Zugriff der Oberfläche gegen die echten Routen und PGlite. Den
+    Durchstich im Browser führt jedes Paket einmal außerhalb der Testsuite
+    aus.
+  - Später: automatisierte Browser-Tests der wichtigsten Abläufe, etwa mit
+    Playwright, spätestens wenn Bedienung wie Zoomen und Verschieben sich
+    ohne Browser nicht mehr prüfen lässt.
+  - Beachten: neue Abhängigkeit samt Browser-Download; die Tests brauchen
+    eine eigene, danach gelöschte Datenbank und dürfen nie `DATABASE_URL`
+    der eigenen Daten verwenden. Rein additiv, die Oberfläche bleibt
+    unverändert.
+
 ### Ansichten
 
 - **Zeitstrahl je Person** (gewünscht am 28.11.2026)
@@ -247,6 +262,10 @@ zu beachten ist.
   Beständen. Die API-Routen brauchen dann zudem eine Größengrenze für
   Anfragen, und das Serverprotokoll darf bei unerwarteten Fehlern keine
   Angaben aus Anfragen mehr enthalten (`docs/ARCHITECTURE.md`, „API-Routen“).
+  Suchbegriffe stehen in der Adresse (`/personen?suche=…`,
+  `GET /api/personen?suche=…`) und damit auch in Zugriffsprotokollen eines
+  vorgeschalteten Servers; solche Protokolle sollten Suchparameter dann
+  weglassen.
 
 ## Bereits dokumentierte spätere Erweiterungen
 
