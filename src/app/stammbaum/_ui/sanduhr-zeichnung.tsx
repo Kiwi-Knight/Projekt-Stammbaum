@@ -73,6 +73,7 @@ export function SanduhrZeichnung({
                 aria-pressed={box.person.id === gewaehlt}
                 aria-controls={DETAILPANEL_ID}
                 data-mitte={box.rolle === "mitte" ? "" : undefined}
+                data-person={box.person.id}
                 onClick={() => waehle(box.person.id)}
               >
                 <span className="name">{box.name}</span>

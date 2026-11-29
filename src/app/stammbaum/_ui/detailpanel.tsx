@@ -13,6 +13,7 @@ import {
   PARTNERSCHAFT_STATUS_TEXT,
 } from "../../_ui/darstellung";
 import { PersonAngaben } from "../../personen/_ui/person-angaben";
+import { type Ansicht, ansichtsPfad } from "./ansichtswahl";
 import { DETAILPANEL_ID } from "./sanduhr-zeichnung";
 
 /**
@@ -20,16 +21,19 @@ import { DETAILPANEL_ID } from "./sanduhr-zeichnung";
  * ihre Beziehungen innerhalb dieser Sanduhr als Text – auch als Alternative
  * zu den Linien für Vorlesehilfen. Ein Name dort wählt die Person in der
  * Ansicht. Reihenfolge der Beziehungen wie auf der Seite einer Person
- * (`ordneBeziehungen`).
+ * (`ordneBeziehungen`). Dasselbe Panel dient beiden Stammbaumansichten; die
+ * Sanduhr um eine andere Person öffnet sich in der Ansicht `ansicht`.
  */
 export function Detailpanel({
   sanduhr,
   personId,
   waehle,
+  ansicht = "klassisch",
 }: {
   readonly sanduhr: Sanduhr;
   readonly personId: string;
   readonly waehle: (id: PersonId) => void;
+  readonly ansicht?: Ansicht;
 }) {
   const personen = sanduhr.knoten.map((knoten) => knoten.person);
   const person =
@@ -75,7 +79,9 @@ export function Detailpanel({
       <p className="verweise">
         <Link href={`/personen/${person.id}`}>Seite der Person</Link>
         {person.id !== sanduhr.mitteId && (
-          <Link href={`/stammbaum/${person.id}`}>Sanduhr um diese Person</Link>
+          <Link href={ansichtsPfad(ansicht, person.id)}>
+            Sanduhr um diese Person
+          </Link>
         )}
       </p>
       <PersonAngaben person={person} ueberschrift="h3" />

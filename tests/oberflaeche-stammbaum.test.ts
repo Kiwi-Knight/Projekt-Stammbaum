@@ -1,3 +1,5 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { erstelleApi } from "@/app/api/_api/api";
@@ -6,20 +8,24 @@ import {
   type PersonenApi,
 } from "@/app/personen/_ui/personen-api";
 import { ordneAn } from "@/app/stammbaum/_ui/anordnung";
+import { Detailpanel } from "@/app/stammbaum/_ui/detailpanel";
+import { InteraktiveAnsicht } from "@/app/stammbaum/_ui/interaktive-ansicht";
 import {
   erstelleStammbaumApi,
   type StammbaumApi,
 } from "@/app/stammbaum/_ui/stammbaum-api";
+import { SanduhrAnsicht } from "@/app/stammbaum/_ui/stammbaum-seite";
 import { legeBeispielstammbaumAn } from "@/application/beispielstammbaum";
 import type { Person } from "@/domain/person";
+import type { Sanduhr } from "@/domain/sanduhr";
 
 import { abrufUeber } from "./api-abruf";
 import { erstelleTestdatenbank, type Testdatenbank } from "./testdatenbank";
 
-// Die klassische Stammbaumansicht (ROADMAP P12) über ihren API-Zugriff,
-// verbunden mit den echten API-Routen (`erstelleApi`) und PostgreSQL in
-// WebAssembly (PGlite) statt mit DATABASE_URL, mit dem erfundenen
-// Beispielstammbaum.
+// Die klassische und die interaktive Stammbaumansicht (ROADMAP P12, P13) über
+// ihren API-Zugriff, verbunden mit den echten API-Routen (`erstelleApi`) und
+// PostgreSQL in WebAssembly (PGlite) statt mit DATABASE_URL, mit dem
+// erfundenen Beispielstammbaum.
 
 let testdatenbank: Testdatenbank;
 let personen: PersonenApi;
@@ -53,6 +59,30 @@ async function allePersonen(): Promise<ReadonlyMap<string, Person>> {
     throw new Error(antwort.fehler.meldung);
   }
   return new Map(antwort.wert.map((person) => [person.vorname ?? "", person]));
+}
+
+/** Die Sanduhr um eine Person über die API. */
+async function sanduhrUm(person: Person): Promise<Sanduhr> {
+  const antwort = await stammbaum.sanduhr(person.id);
+  if (!antwort.ok) {
+    throw new Error(antwort.fehler.meldung);
+  }
+  return antwort.wert;
+}
+
+/** Die Kennungen der Personen in den Boxen, in der Reihenfolge der Zeichnung. */
+function boxen(html: string): string[] {
+  return [...html.matchAll(/data-person="([^"]*)"/g)].map(
+    (treffer) => treffer[1] ?? "",
+  );
+}
+
+/** Sichtbarer Text ohne Auszeichnung. */
+function text(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function gesucht(alle: ReadonlyMap<string, Person>, vorname: string): Person {
@@ -173,5 +203,73 @@ describe("Klassische Ansicht mit dem Beispielstammbaum", () => {
       ok: false,
       fehler: { code: "ungueltige-eingabe" },
     });
+  });
+});
+
+describe("Beide Ansichten mit dem Beispielstammbaum", () => {
+  it("zeigen um jede nicht archivierte Person dieselben Personen, jede genau einmal, und dieselben Linien", async () => {
+    const alle = await allePersonen();
+
+    for (const person of alle.values()) {
+      if (person.archiviert) {
+        continue;
+      }
+      const sanduhr = await sanduhrUm(person);
+      const klassisch = renderToStaticMarkup(
+        createElement(SanduhrAnsicht, { sanduhr }),
+      );
+      const interaktiv = renderToStaticMarkup(
+        createElement(InteraktiveAnsicht, { sanduhr }),
+      );
+
+      expect(boxen(interaktiv)).toStrictEqual(boxen(klassisch));
+      expect(boxen(interaktiv)).toHaveLength(sanduhr.knoten.length);
+      expect(new Set(boxen(interaktiv)).size).toBe(sanduhr.knoten.length);
+      expect(
+        boxen(interaktiv).some((id) =>
+          [...alle.values()].some(
+            (kandidat) => kandidat.id === id && kandidat.archiviert,
+          ),
+        ),
+      ).toBe(false);
+      const linien = (html: string) =>
+        /<svg class="sanduhr-linien".*?<\/svg>/s.exec(html)?.[0];
+      expect(linien(interaktiv)).toBeDefined();
+      expect(linien(interaktiv)).toBe(linien(klassisch));
+    }
+  });
+
+  it("zeigen im Detailpanel dieselben Angaben und das Lebend-Kennzeichen aus der Datenquelle", async () => {
+    const alle = await allePersonen();
+    const gesehen = new Set<string>();
+
+    for (const mitte of alle.values()) {
+      if (mitte.archiviert) {
+        continue;
+      }
+      const sanduhr = await sanduhrUm(mitte);
+      for (const { person } of sanduhr.knoten) {
+        const [klassisch, interaktiv] = (
+          ["klassisch", "interaktiv"] as const
+        ).map((ansicht) =>
+          text(
+            renderToStaticMarkup(
+              createElement(Detailpanel, {
+                sanduhr,
+                personId: person.id,
+                waehle: () => undefined,
+                ansicht,
+              }),
+            ),
+          ),
+        );
+        const quelle = alle.get(person.vorname ?? "");
+
+        expect(interaktiv).toBe(klassisch);
+        expect(interaktiv).toContain(`Lebend-Kennzeichen ${quelle?.lebend}`);
+        gesehen.add(quelle?.lebend ?? "");
+      }
+    }
+    expect(gesehen).toStrictEqual(new Set(["ja", "nein", "unbekannt"]));
   });
 });

@@ -608,3 +608,81 @@ button.verweis {
   text-align: left;
   text-decoration: underline;
 }
+
+/* Wechsel zwischen klassischer und interaktiver Ansicht. */
+
+.ansichtswahl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.25rem 0;
+}
+
+.ansichtswahl [aria-current="page"] {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Interaktive Stammbaumansicht: dieselbe Sanduhr in einem Fenster, das sich
+   verschieben und zoomen lässt. Das Fenster rollt nicht selbst; den
+   Ausschnitt bestimmt allein die Verschiebung der Ebene. */
+
+.werkzeuge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.werkzeuge output {
+  min-width: 4.5ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.sanduhr-fenster {
+  position: relative;
+  height: min(75vh, 48rem);
+  min-height: 18rem;
+  overflow: hidden;
+  overflow: clip;
+  border: 1px solid var(--rand);
+  border-radius: 0.5rem;
+  background: var(--flaeche);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.sanduhr-fenster:focus-visible {
+  outline: 3px solid var(--akzent);
+  outline-offset: 2px;
+}
+
+.sanduhr-fenster.ziehend,
+.sanduhr-fenster.ziehend .box {
+  cursor: grabbing;
+}
+
+.sanduhr-fenster .ebene {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.sanduhr-fenster .ebene.gleitend {
+  transition: transform 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sanduhr-fenster .ebene.gleitend {
+    transition: none;
+  }
+}
+
+.sanduhr-fenster .sanduhr {
+  margin: 0;
+}

@@ -14,8 +14,9 @@ export default function Startseite() {
           archivieren und löschen
         </li>
         <li>
-          Stammbaum: die klassische Ansicht als Sanduhr um eine Person, auf der
-          Seite der Person über „Im Stammbaum zeigen“
+          Stammbaum: die Sanduhr um eine Person, klassisch oder interaktiv zum
+          Verschieben und Zoomen, auf der Seite der Person über „Im Stammbaum
+          zeigen“
         </li>
       </ul>
     </>

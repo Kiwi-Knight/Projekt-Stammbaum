@@ -17,14 +17,16 @@ import { bildeSanduhr, type Sanduhr } from "@/domain/sanduhr";
 import type { Teildatum } from "@/domain/teildatum";
 
 import { ordneAn } from "./anordnung";
+import { Ansichtswahl, ansichtsPfad } from "./ansichtswahl";
 import { Detailpanel } from "./detailpanel";
+import { InteraktiveAnsicht } from "./interaktive-ansicht";
 import { Legende } from "./legende";
 import { SanduhrZeichnung } from "./sanduhr-zeichnung";
 import { SanduhrAnsicht, SanduhrFehler } from "./stammbaum-seite";
 
-// Die Komponenten der klassischen Ansicht als HTML, wie der Server sie zuerst
-// ausliefert. Alle Daten sind erfunden; der Aufbau folgt dem
-// Beispielstammbaum.
+// Die Komponenten der klassischen und der interaktiven Ansicht als HTML, wie
+// der Server sie zuerst ausliefert. Alle Daten sind erfunden; der Aufbau folgt
+// dem Beispielstammbaum.
 
 const uuid = (nummer: number) =>
   `00000000-0000-4000-8000-${String(nummer).padStart(12, "0")}`;
@@ -307,6 +309,12 @@ describe("SanduhrAnsicht", () => {
     expect(html).toContain(
       `<a href="/personen/${PAULA.id}">← Seite der Person</a>`,
     );
+    expect(html).toContain(
+      `<a aria-current="page" href="/stammbaum/${PAULA.id}">Klassische Ansicht</a>`,
+    );
+    expect(html).toContain(
+      `<a href="/stammbaum/${PAULA.id}/interaktiv">Interaktive Ansicht</a>`,
+    );
     expect(html).toContain('<section class="legende"');
     expect(html).toContain('aria-label="Sanduhr um Paula Muster"');
     expect(html).toContain(
@@ -348,5 +356,164 @@ describe("SanduhrFehler", () => {
     expect(html).toContain('role="alert">Nicht erfasst.</p>');
     expect(html).not.toContain("Zur Seite der Person");
     expect(html).toContain('<a href="/personen">Zur Personenliste</a>');
+  });
+});
+
+/** Name und Kennung jeder Box in der Reihenfolge der Zeichnung. */
+function boxen(html: string): string[] {
+  return [
+    ...html.matchAll(
+      /data-person="([^"]*)"[^>]*><span class="name">([^<]*)<\/span>/g,
+    ),
+  ].map((treffer) => `${treffer[1]} ${treffer[2]}`);
+}
+
+/** Die Linien der Zeichnung als SVG. */
+function linien(html: string): string {
+  return /<svg class="sanduhr-linien".*?<\/svg>/s.exec(html)?.[0] ?? "";
+}
+
+describe("InteraktiveAnsicht", () => {
+  const sanduhr = sanduhrUm(HANS);
+  const html = renderToStaticMarkup(<InteraktiveAnsicht sanduhr={sanduhr} />);
+
+  it("zeigt Überschrift, Ansichtswechsel, Bedienhinweis, Legende, Werkzeuge und anfangs die Mitte im Detailpanel", () => {
+    expect(html).toContain("<h1>Sanduhr um Hans Muster</h1>");
+    expect(html).toContain(
+      `<a href="/personen/${HANS.id}">← Seite der Person</a>`,
+    );
+    expect(html).toContain(
+      `<a href="/stammbaum/${HANS.id}">Klassische Ansicht</a>`,
+    );
+    expect(html).toContain(
+      `<a aria-current="page" href="/stammbaum/${HANS.id}/interaktiv">Interaktive Ansicht</a>`,
+    );
+    expect(text(html)).toContain(
+      "In der Zeichnung verschieben die Pfeiltasten, Plus und Minus zoomen.",
+    );
+    expect(html).toContain('<section class="legende"');
+    for (const knopf of [
+      'aria-label="Verkleinern"',
+      'aria-label="Vergrößern"',
+      ">Ganzen Baum zeigen</button>",
+      ">Auswahl zentrieren</button>",
+    ]) {
+      expect(html).toContain(knopf);
+    }
+    expect(html).toContain('<output aria-label="Zoom">100 %</output>');
+    expect(html).toContain(
+      '<h2 id="detailpanel-titel" aria-live="polite">Hans Muster</h2>',
+    );
+  });
+
+  it("legt die Sanduhr in ein mit der Tastatur erreichbares Fenster, das nur eine verschobene Ebene zeigt", () => {
+    expect(html).toMatch(
+      /<div class="sanduhr-fenster" role="region" aria-label="Ausschnitt der Sanduhr" aria-describedby="sanduhr-bedienung" tabindex="0">/,
+    );
+    expect(html).toContain('id="sanduhr-bedienung"');
+    expect(html).toContain(
+      '<div class="ebene" style="transform:translate(0px, 0px) scale(1)"><div class="sanduhr" role="group" aria-label="Sanduhr um Hans Muster"',
+    );
+  });
+
+  it("zeigt dieselben Boxen und Linien wie die klassische Ansicht, jede Person genau einmal", () => {
+    const klassisch = renderToStaticMarkup(
+      <SanduhrAnsicht sanduhr={sanduhr} />,
+    );
+
+    expect(boxen(html)).toStrictEqual(boxen(klassisch));
+    expect(boxen(html)).toHaveLength(sanduhr.knoten.length);
+    expect(new Set(boxen(html)).size).toBe(sanduhr.knoten.length);
+    expect(html).not.toContain("Erich");
+    expect(linien(html)).not.toBe("");
+    expect(linien(html)).toBe(linien(klassisch));
+    // Die Box zeigt nur den Namen, die Mitte ist hervorgehoben.
+    const fenster = html.slice(
+      html.indexOf('class="sanduhr-fenster"'),
+      html.indexOf("<aside"),
+    );
+    expect(fenster).not.toBe("");
+    expect(fenster).not.toContain("1921");
+    expect(html.match(/class="box mitte"/g)).toHaveLength(1);
+  });
+});
+
+describe("Beide Ansichten", () => {
+  // Lebend-Kennzeichen in allen drei Werten.
+  const bestand = {
+    ...BESTAND,
+    personen: BESTAND.personen.map((eintrag) =>
+      eintrag.id === KARL.id
+        ? { ...eintrag, lebend: "nein" as const }
+        : eintrag.id === JUERGEN.id
+          ? { ...eintrag, lebend: "ja" as const }
+          : eintrag,
+    ),
+  };
+  const sanduhr = bildeSanduhr(HANS.id, bestand);
+  if (sanduhr === undefined) {
+    throw new Error("Erwartet wurde eine Sanduhr.");
+  }
+
+  it("zeigen im Detailpanel zu jeder Person dieselben Angaben samt Lebend-Kennzeichen", () => {
+    for (const { person } of sanduhr.knoten) {
+      const [klassisch, interaktiv] = (
+        ["klassisch", "interaktiv"] as const
+      ).map((ansicht) =>
+        renderToStaticMarkup(
+          <Detailpanel
+            sanduhr={sanduhr}
+            personId={person.id}
+            waehle={ohneAuswahl}
+            ansicht={ansicht}
+          />,
+        ),
+      );
+
+      expect(text(interaktiv ?? "")).toBe(text(klassisch ?? ""));
+      expect(text(interaktiv ?? "")).toContain(
+        `Lebend-Kennzeichen ${person.lebend}`,
+      );
+    }
+    expect(
+      new Set(sanduhr.knoten.map(({ person }) => person.lebend)),
+    ).toStrictEqual(new Set(["ja", "nein", "unbekannt"]));
+  });
+
+  it("öffnen die Sanduhr um eine andere Person jeweils in derselben Ansicht", () => {
+    const interaktiv = renderToStaticMarkup(
+      <Detailpanel
+        sanduhr={sanduhr}
+        personId={PAULA.id}
+        waehle={ohneAuswahl}
+        ansicht="interaktiv"
+      />,
+    );
+
+    expect(interaktiv).toContain(
+      `<a href="/stammbaum/${PAULA.id}/interaktiv">Sanduhr um diese Person</a>`,
+    );
+    expect(interaktiv).toContain(
+      `<a href="/personen/${PAULA.id}">Seite der Person</a>`,
+    );
+  });
+});
+
+describe("Ansichtswahl", () => {
+  it("führt zu beiden Ansichten um dieselbe Person und markiert die aktuelle", () => {
+    const html = renderToStaticMarkup(
+      <Ansichtswahl id={PAULA.id} aktuell="interaktiv" />,
+    );
+
+    expect(html).toBe(
+      `<nav class="ansichtswahl" aria-label="Stammbaumansicht"><a href="/stammbaum/${PAULA.id}">Klassische Ansicht</a><a aria-current="page" href="/stammbaum/${PAULA.id}/interaktiv">Interaktive Ansicht</a></nav>`,
+    );
+  });
+
+  it("kodiert die Kennung in der Adresse", () => {
+    expect(ansichtsPfad("klassisch", "a/b?c")).toBe("/stammbaum/a%2Fb%3Fc");
+    expect(ansichtsPfad("interaktiv", "a/b?c")).toBe(
+      "/stammbaum/a%2Fb%3Fc/interaktiv",
+    );
   });
 });

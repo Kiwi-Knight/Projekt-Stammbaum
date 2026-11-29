@@ -66,7 +66,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | P11 | UI: Personenverwaltung | erledigt |
 | P11b | UI: Beziehungen, Partnerschaften & Ereignisse | erledigt |
 | P12 | UI: Klassische Ansicht | erledigt |
-| P13 | UI: Interaktive Ansicht | offen |
+| P13 | UI: Interaktive Ansicht | erledigt |
 
 ## Pakete
 
@@ -659,6 +659,57 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   klassischen Ansicht (UI_SPEC, „Klassische Stammbaumansicht“, „Umsetzung“);
   die Anordnung aus P12 (`src/app/stammbaum/_ui/anordnung.ts`) kann
   übernommen werden. Entschieden am 29.11.2026.
+- **Ergebnis:** Neu ist die Seite `/stammbaum/{id}/interaktiv`
+  (`src/app/stammbaum/[id]/interaktiv/page.tsx`,
+  `src/app/stammbaum/_ui/interaktive-ansicht.tsx`). Sie lädt dieselbe Sanduhr
+  über `GET /api/personen/{id}/sanduhr` und zeigt sie mit derselben Anordnung
+  (`ordneAn`), denselben Boxen und Linien, derselben Legende und demselben
+  Detailpanel wie die klassische Ansicht, in einem Fenster, das sich
+  verschieben und zoomen lässt; eigene Regeln zu Personen oder Beziehungen
+  hat sie nicht. Eigenlösung ohne Bibliothek: Die Zeichnung liegt auf einer
+  Ebene, die ein CSS-Transform verschiebt und vergrößert. Die Rechnung dazu
+  (Zoomen um einen Punkt, Zoomstufen von 20 bis 200 %, Zentrieren, Einpassen,
+  eine Box ins Bild rücken, Begrenzen, Mausrad, zwei Finger, Tasten) ist rein
+  und ohne Browser getestet (`src/app/stammbaum/_ui/ausschnitt.ts`).
+  Bedienung: Ziehen, Mausrad, Strg mit Mausrad, zwei Finger, die Knöpfe −, +,
+  „Ganzen Baum zeigen“ und „Auswahl zentrieren“, im Fenster Pfeiltasten, Plus
+  und Minus; eine mit Tab erreichte Box rückt ins Bild. Anfangs steht die
+  gewählte Person in Originalgröße in der Mitte. Ein Klick auf eine Box wählt
+  die Person für das Detailpanel, ein Name im Panel wählt und zentriert sie,
+  „Sanduhr um diese Person“ öffnet die Sanduhr um sie in derselben Ansicht
+  (neuer Parameter `ansicht` des Detailpanels). Beide Ansichten bieten oben
+  den Wechsel zur jeweils anderen um dieselbe Person
+  (`src/app/stammbaum/_ui/ansichtswahl.tsx`); die Boxen tragen dafür die ID
+  ihrer Person (`data-person`). Startseite und README nennen die neue
+  Ansicht. Der Ausschnitt ist reiner Ansichtszustand und wird nicht
+  gespeichert. Neue Abhängigkeiten gibt es keine. Tests:
+  `src/app/stammbaum/_ui/ausschnitt.test.ts`, neue Fälle in
+  `src/app/stammbaum/_ui/komponenten.test.tsx` (dieselben Boxen, Linien und
+  dasselbe Detailpanel samt Lebend-Kennzeichen in beiden Ansichten) und
+  `tests/oberflaeche-stammbaum.test.ts` (beide Ansichten aus der API um jede
+  nicht archivierte Person des Beispielstammbaums: dieselben Personen je
+  genau einmal, dieselben Linien, das Lebend-Kennzeichen wie in der
+  Datenquelle). Am 29.11.2026 im Browser geprüft: headless Chrome gegen
+  `next start` und `next dev` mit einer eigenen, danach gelöschten
+  Prüfdatenbank samt Beispielstammbaum, je 47 Prüfungen bestanden. Um Hans
+  zeigen beide Ansichten dieselben acht Personen und dieselben Linien, der
+  archivierte Erich fehlt. Hans steht anfangs bei 100 % in der Mitte. Die
+  Knöpfe zoomen in Stufen um die Mitte des Fensters, Strg mit Mausrad um den
+  Mauszeiger, zwei Finger nach ihrem Abstand. Ziehen, Mausrad, Pfeiltasten
+  und ein Finger verschieben, ohne dass die Seite mitrollt. Ein Ziehen, das
+  auf einer Box beginnt, wählt sie nicht; ein Klick wählt sie, ohne den
+  Ausschnitt zu bewegen. „Ganzen Baum zeigen“ zeigt alle Boxen, und die
+  Zeichnung lässt sich nicht aus dem Fenster schieben. Karl rückte, außerhalb
+  des Bildes mit Tab erreicht, ins Bild und wurde mit Enter gewählt. Das
+  Detailpanel zeigte für jede Person in beiden Ansichten denselben Text samt
+  Lebend-Kennzeichen (ja, nein, unbekannt). „Sanduhr um diese Person“ führte
+  von Hans zu Paula, weiter in der interaktiven Ansicht, mit drei Eltern und
+  Karl nur einmal. Eine archivierte Person, eine nicht erfasste Person und
+  eine ungültige ID ergaben verständliche Meldungen. Im schmalen Fenster
+  steht das Panel unter der Sanduhr, und die Seite rollt nicht waagrecht.
+  Die Browserkonsole zeigte nur die erwarteten Statusmeldungen (409, 404,
+  400), keine Fehler von React. Annahmen zur Bestätigung stehen in
+  `docs/OFFENE_PUNKTE.md`.
 
 ## Querschnittliche Hinweise
 

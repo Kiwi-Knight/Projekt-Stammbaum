@@ -59,7 +59,7 @@ Benutzer und ist nur über `localhost` erreichbar.
 | `src/domain` | Fachlogik, ohne React und ohne Datenbankcode |
 | `src/application` | Anwendungsfälle und Repository-Schnittstellen |
 | `src/infrastructure` | PostgreSQL-Repositories, Migrationen, Konfiguration (Schema, Repositories und Migrationen unter `src/infrastructure/db`), Dateizugriffe für Sicherungen (`src/infrastructure/dateien`) |
-| `src/app` | Oberfläche und serverseitige Routen (Next.js): Personen samt ihren Beziehungen unter `src/app/personen`, die klassische Stammbaumansicht unter `src/app/stammbaum`, gemeinsame Bausteine der Oberfläche in `src/app/_ui`, die API unter `src/app/api` |
+| `src/app` | Oberfläche und serverseitige Routen (Next.js): Personen samt ihren Beziehungen unter `src/app/personen`, die klassische und die interaktive Stammbaumansicht unter `src/app/stammbaum`, gemeinsame Bausteine der Oberfläche in `src/app/_ui`, die API unter `src/app/api` |
 | `scripts` | Befehle `db:migrate`, `db:seed`, `db:export` und `db:import` |
 | `tests` | Projektweite Prüfungen (localhost-Bindung, Schichtengrenzen) und Tests der Anwendungsfälle gegen PGlite (`tests/testdatenbank.ts`) |
 
@@ -184,6 +184,18 @@ Nach `npm run dev` (oder `npm run build` und `npm start`) unter
   Detailpanel alle Angaben der Person und ihre Beziehungen in dieser Ansicht.
   Archivierte Personen sind ausgeblendet; um eine archivierte Person gibt es
   keine Sanduhr.
+- **Stammbaum, interaktive Ansicht** (`/stammbaum/{id}/interaktiv`, aus der
+  klassischen Ansicht über „Interaktive Ansicht“): dieselbe Sanduhr mit
+  denselben Boxen, Linien, Legende und demselben Detailpanel in einem
+  Fenster, das sich verschieben und zoomen lässt. Ziehen oder das Mausrad
+  verschiebt (mit Umschalt waagrecht), Strg mit Mausrad, zwei Finger oder die
+  Knöpfe zoomen (20 bis 200 %); „Ganzen Baum zeigen“ passt die Sanduhr ein,
+  „Auswahl zentrieren“ rückt die Person aus dem Detailpanel in die Mitte,
+  ebenso ein Klick auf einen Namen im Panel. Mit der Tastatur: das Fenster
+  mit Tab erreichen, dann verschieben die Pfeiltasten, Plus und Minus zoomen;
+  eine mit Tab erreichte Box rückt ins Bild. „Sanduhr um diese Person“ im
+  Panel bleibt in der interaktiven Ansicht. Der Ausschnitt wird nicht
+  gespeichert.
 - Warnungen, etwa zu einer möglichen Doppelerfassung oder einem Status, der
   einer Scheidung widerspricht, erscheinen nach dem Speichern als Hinweise.
   Sie blockieren nie. Blockierende Regeln (etwa ein Kreis in der Abstammung,

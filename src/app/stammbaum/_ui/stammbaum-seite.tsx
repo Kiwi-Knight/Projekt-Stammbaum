@@ -11,17 +11,26 @@ import type { Sanduhr } from "@/domain/sanduhr";
 import type { Antwort, UnerwarteterFehler } from "../../_ui/api-client";
 import { Fehlermeldung } from "../../_ui/meldungen";
 import { ordneAn } from "./anordnung";
+import { type Ansicht, Ansichtswahl } from "./ansichtswahl";
 import { Detailpanel } from "./detailpanel";
+import { InteraktiveAnsicht } from "./interaktive-ansicht";
 import { Legende } from "./legende";
 import { SanduhrZeichnung } from "./sanduhr-zeichnung";
 import { stammbaumApi } from "./stammbaum-api";
 
 /**
- * Die klassische Stammbaumansicht: die Sanduhr um eine Person, geladen über
- * die API. Archivierte Personen sind ausgeblendet; um eine archivierte
- * Person lässt sich keine Sanduhr zeigen.
+ * Eine Stammbaumansicht – klassisch oder interaktiv – mit der Sanduhr um eine
+ * Person, geladen über die API. Beide Ansichten zeigen dieselbe Sanduhr.
+ * Archivierte Personen sind ausgeblendet; um eine archivierte Person lässt
+ * sich keine Sanduhr zeigen.
  */
-export function StammbaumSeite({ id }: { readonly id: string }) {
+export function StammbaumSeite({
+  id,
+  ansicht = "klassisch",
+}: {
+  readonly id: string;
+  readonly ansicht?: Ansicht;
+}) {
   const [geladen, setGeladen] =
     useState<Antwort<Sanduhr, Anwendungsfehler | MitteArchiviert>>();
 
@@ -43,10 +52,17 @@ export function StammbaumSeite({ id }: { readonly id: string }) {
   if (!geladen.ok) {
     return <SanduhrFehler id={id} fehler={geladen.fehler} />;
   }
-  return <SanduhrAnsicht sanduhr={geladen.wert} />;
+  return ansicht === "interaktiv" ? (
+    <InteraktiveAnsicht sanduhr={geladen.wert} />
+  ) : (
+    <SanduhrAnsicht sanduhr={geladen.wert} />
+  );
 }
 
-/** Die Sanduhr mit Legende und Detailpanel; anfangs ist die Mitte gewählt. */
+/**
+ * Die klassische Ansicht: die Sanduhr mit Legende und Detailpanel; anfangs
+ * ist die Mitte gewählt.
+ */
 export function SanduhrAnsicht({ sanduhr }: { readonly sanduhr: Sanduhr }) {
   const [gewaehlt, setGewaehlt] = useState<string>(sanduhr.mitteId);
   const anordnung = useMemo(() => ordneAn(sanduhr), [sanduhr]);
@@ -74,6 +90,7 @@ export function SanduhrAnsicht({ sanduhr }: { readonly sanduhr: Sanduhr }) {
       <p>
         <Link href={`/personen/${sanduhr.mitteId}`}>← Seite der Person</Link>
       </p>
+      <Ansichtswahl id={sanduhr.mitteId} aktuell="klassisch" />
       <h1>Sanduhr um {name}</h1>
       <p className="hinweis">
         Klassische Ansicht: Vorfahren stehen oben, Nachkommen unten, Partner
