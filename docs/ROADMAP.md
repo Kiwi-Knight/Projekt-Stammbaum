@@ -710,6 +710,15 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Die Browserkonsole zeigte nur die erwarteten Statusmeldungen (409, 404,
   400), keine Fehler von React. Annahmen zur Bestätigung stehen in
   `docs/OFFENE_PUNKTE.md`.
+- **Nachtrag (29.11.2026):** Die Annahmen aus P13 sind entschieden und gelten
+  wie umgesetzt (UI_SPEC, „Interaktive Stammbaumansicht“; ARCHITECTURE,
+  „Technische Ausgangsbasis“ und „Oberfläche“; MVP, „Bewusst nicht im MVP“);
+  ein Nachtrag im Code ist nicht nötig. Eine Übersicht sehr großer
+  Sanduhren, ein Vollbild für die interaktive Ansicht und das Spreizen in
+  Safari sind Kandidaten für die Zeit nach dem MVP (`docs/NACH_MVP.md`); der
+  Kandidat „Automatisierte Browser-Tests“ nennt jetzt die interaktive Ansicht
+  als ersten Anwendungsfall und weitere Browser. Damit sind alle Pakete P0
+  bis P13 erledigt.
 
 ## Querschnittliche Hinweise
 

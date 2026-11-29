@@ -15,8 +15,9 @@ Mehrbenutzerfähigkeit ist ausschließlich ein Architekturziel und keine
 Anforderung an die aktuelle Oberfläche.
 
 Diese Spezifikation beschreibt fachliche und strukturelle UI-Anforderungen.
-Sie legt keine Komponentenbibliothek, kein konkretes Layout, keine Gesten und
-keine Diagrammbibliothek fest.
+Wie die Stammbaumansichten im MVP gestaltet sind und bedient werden, steht
+jeweils unter „Umsetzung“. Eine Komponenten- oder Diagrammbibliothek legt sie
+nicht fest.
 
 ## Gemeinsame fachliche Datenbasis
 
@@ -130,8 +131,49 @@ verbindlichen MVP-Umfang gehören zusätzlich:
 - ein Detailpanel zur gewählten Person.
 
 **Nicht** im MVP sind Filter, das Ein- und Ausklappen von Zweigen sowie eine
-Suche mit automatischer Zentrierung. Für die technische Umsetzung wird keine
-konkrete Bibliothek festgelegt.
+Suche mit automatischer Zentrierung. Umgesetzt ist die Ansicht ohne
+Bibliothek (docs/ARCHITECTURE.md, „Oberfläche“).
+
+**Umsetzung** (entschieden am 29.11.2026):
+
+- **Adresse und Einstieg:** `/stammbaum/{id}/interaktiv`. Beide
+  Stammbaumansichten bieten oben den Wechsel „Klassische Ansicht“ /
+  „Interaktive Ansicht“ um dieselbe Person. Die Seite einer Person führt mit
+  „Im Stammbaum zeigen“ zur klassischen Ansicht; ein Einstieg aus der
+  Hauptnavigation ist eine spätere Erweiterung (docs/NACH_MVP.md).
+- **Darstellung:** dieselbe Anordnung, dieselben Boxen, Linien, Legende und
+  dasselbe Detailpanel wie in der klassischen Ansicht, in einem Fenster
+  fester Höhe (drei Viertel der Fensterhöhe, höchstens 48 rem, mindestens
+  18 rem), das selbst nicht rollt.
+- **Wählen und Zentrieren:** Anfangs steht die gewählte Person in
+  Originalgröße (100 %) in der Mitte des Fensters. Ein Klick oder Enter auf
+  eine Box wählt die Person für das Detailpanel, ohne den Ausschnitt zu
+  bewegen. Ein Name im Detailpanel wählt die Person und rückt sie in die
+  Mitte, ebenso der Knopf „Auswahl zentrieren“ für die Person im Panel.
+- **Navigation zu einer anderen Person:** „Sanduhr um diese Person“ im
+  Detailpanel öffnet die Sanduhr um sie in derselben Ansicht, wieder bei
+  100 % mit ihr in der Mitte.
+- **Zoomen:** von 20 bis 200 %. Die Knöpfe − und + springen in Stufen (20,
+  30, 40, 50, 67, 80, 100, 125, 150 und 200 %) um die Mitte des Fensters;
+  Strg (⌘) mit Mausrad, das Spreizen auf dem Touchpad und zwei Finger zoomen
+  stufenlos um den Mauszeiger bzw. die Mitte der Finger. Eine Anzeige nennt
+  den Maßstab in Prozent. „Ganzen Baum zeigen“ passt die Sanduhr ins
+  Fenster, höchstens bei 100 % und mindestens bei 20 %; was dann noch
+  außerhalb liegt, erreicht man durch Verschieben (docs/NACH_MVP.md).
+- **Verschieben:** Ziehen mit Maus oder einem Finger, das Mausrad (mit
+  Umschalt waagrecht) und die Pfeiltasten. Ein Ziehen, das auf einer Box
+  beginnt, wählt sie nicht. Von der Zeichnung bleiben immer mindestens
+  48 Pixel im Fenster. Steht der Mauszeiger im Fenster, rollt die Seite nicht
+  mit; gerollt wird sie außerhalb des Fensters. Bei Berührung zoomt der
+  Browser im Fenster nicht selbst.
+- **Tastatur:** Das Fenster ist mit Tab erreichbar; dort verschieben die
+  Pfeiltasten um 48 Pixel, Plus und Minus zoomen. Tasten mit Strg, Alt oder ⌘
+  bleiben dem Browser. Eine mit Tab erreichte Box außerhalb des Bildes rückt
+  ins Bild. Sprünge per Knopf oder Taste gleiten 0,2 Sekunden, bei
+  eingestellter reduzierter Bewegung ohne Übergang.
+- **Ausschnitt:** Zoom, Lage und die gewählte Box sind reiner
+  Ansichtszustand. Sie stehen weder in der Adresse noch im Speicher des
+  Browsers; nach dem Neuladen beginnt die Ansicht wie beim ersten Öffnen.
 
 ## Umgang mit Personen- und Beziehungsdaten
 
@@ -272,12 +314,12 @@ Sichtbarkeits- oder Maskierungsregeln je Ansicht einführen.
 
 Die fachlichen Kernentscheidungen (Personenfelder, Datumspräzision,
 Beziehungssemantik, Datenschutz, Export/Import, interaktiver Umfang) sind
-getroffen und in docs/MVP.md und docs/DOMAIN_MODEL.md festgeschrieben. Offen
-bleibt die konkrete visuelle Umsetzung:
+getroffen und in docs/MVP.md und docs/DOMAIN_MODEL.md festgeschrieben. Wie
+beide Ansichten im MVP gestaltet sind, steht jeweils unter „Umsetzung“. Offen
+bleibt die Gestaltung späterer Erweiterungen:
 
 | Entscheidung | Gezielte Folgefrage |
 | --- | --- |
-| Diagrammtechnik | Welche Bibliothek oder Eigenlösung setzt die interaktive Ansicht um? (Die klassische Ansicht ist eine Eigenlösung ohne Bibliothek.) |
 | Generationstiefe | Wie wird die einstellbare Tiefe (später) bedient? |
 | Archiv-Einblenden | Wie werden archivierte Personen (später) im Baum ein-/ausgeblendet und markiert? (Linienmuster für Adoptionen und unbekannte Beziehungen sind entschieden, siehe „Klassische Stammbaumansicht“; für Listen und Suchtreffer siehe „Personenverwaltung“.) |
 | Medien | Falls Medien später aufgenommen werden: wie werden sie in der UI dargestellt? |

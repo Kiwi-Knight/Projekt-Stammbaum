@@ -20,8 +20,9 @@ Beziehungslogik oder eine abweichende Datenhaltung.
 - **Datenbank:** PostgreSQL, lokal über Docker Compose
 - **Datenzugriff:** Drizzle ORM mit versionierten Migrationen
 - **Validierung:** eine gemeinsame Schema-Schicht, zum Beispiel Zod
-- **Stammbaumdarstellung:** zunächst eine eigene einfache Darstellung; eine
-  Diagramm-Bibliothek erst nach stabiler Beziehungslogik
+- **Stammbaumdarstellung:** eine eigene Darstellung ohne
+  Diagramm-Bibliothek, für die klassische wie für die interaktive Ansicht
+  (Abschnitt „Oberfläche“; entschieden am 29.11.2026)
 - **Deployment:** Container und Umgebungsvariablen ohne
   anbieterabhängige Kern-APIs
 
@@ -320,7 +321,8 @@ Diese technischen Festlegungen gelten für die Seiten unter `src/app`
   führt; er landet damit im Verlauf des lokalen Browsers. Rückmeldungen über
   einen Seitenwechsel hinweg („… ist angelegt.“ samt Warnungen) liegen nur im
   Arbeitsspeicher der Seite, nie in der Adresse, in Cookies oder im Speicher
-  des Browsers.
+  des Browsers. Ebenso liegt der Ausschnitt der interaktiven Ansicht (Zoom,
+  Lage, gewählte Box) nur im Arbeitsspeicher (entschieden am 29.11.2026).
 - **Eingaben erst nach der Hydrierung:** Formulare sind gesperrt, bis die
   Seite im Browser bereit ist. Vorher Getipptes übernähme React nicht, es
   ginge still verloren.
@@ -330,7 +332,16 @@ Diese technischen Festlegungen gelten für die Seiten unter `src/app`
   Schaltflächen in HTML, Linien SVG in denselben Einheiten. So lässt sich die
   Anordnung ohne Browser testen, und es braucht weder eine
   Diagrammbibliothek noch eine neue Abhängigkeit; die interaktive Ansicht
-  kann die Anordnung übernehmen (entschieden am 29.11.2026).
+  übernimmt die Anordnung unverändert (entschieden am 29.11.2026).
+- **Interaktive Ansicht als Eigenlösung:** Sie legt die Zeichnung der
+  klassischen Ansicht auf eine Ebene, die ein CSS-Transform verschiebt und
+  vergrößert; das Fenster selbst rollt nicht. Die Rechnung für Zoomen,
+  Verschieben, Zentrieren, Einpassen und Begrenzen ist eine reine Funktion
+  (`src/app/stammbaum/_ui/ausschnitt.ts`) und ohne Browser getestet; die
+  Komponente misst nur die Größe des Fensters und die Pixel je rem. Das
+  Mausrad fängt ein nicht passiver Listener ab, damit die Seite nicht
+  mitrollt. Eine Diagramm- oder Gestenbibliothek und eine neue Abhängigkeit
+  braucht es nicht (entschieden am 29.11.2026).
 - **Prüfung:** Komponenten werden als HTML über `react-dom/server` getestet,
   der API-Zugriff der Oberfläche gegen die echten Routen und PGlite. Der
   Durchstich im Browser bleibt eine Prüfung außerhalb der Testsuite; eine
@@ -361,11 +372,6 @@ Diese technischen Festlegungen gelten für die Seiten unter `src/app`
 
 - Die spätere technische Ausgestaltung von Authentifizierung und
   Autorisierung, falls Mehrbenutzerbetrieb erforderlich wird.
-- Eine Diagramm-Bibliothek oder konkrete Interaktionstechnik für die
-  interaktive Ansicht. Die klassische Ansicht kommt ohne Bibliothek aus
-  (Abschnitt „Oberfläche“). Der funktionale Rahmen der interaktiven Ansicht
-  (Navigation, Zoom/Verschieben, Zentrieren, Detailpanel; keine Filter im MVP)
-  ist festgelegt; ihre technische Umsetzung bleibt offen bis P13.
 - Ein späterer GEDCOM-Export zusätzlich zum versionierten JSON-Format.
 - Die genaue Storage-Strategie für Medien, falls diese später in den Umfang
   aufgenommen werden.

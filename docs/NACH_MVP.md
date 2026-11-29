@@ -196,7 +196,10 @@ zu beachten ist.
     aus.
   - Später: automatisierte Browser-Tests der wichtigsten Abläufe, etwa mit
     Playwright, spätestens wenn Bedienung wie Zoomen und Verschieben sich
-    ohne Browser nicht mehr prüfen lässt.
+    ohne Browser nicht mehr prüfen lässt. Erster Kandidat ist die interaktive
+    Ansicht (P13): Ihre Rechnung ist ohne Browser getestet, die Verdrahtung
+    von Ziehen, Mausrad, Gesten und Tastatur nur im Durchstich, und zwar mit
+    Chrome; dabei auch Edge, Firefox und gegebenenfalls Safari prüfen.
   - Beachten: neue Abhängigkeit samt Browser-Download; die Tests brauchen
     eine eigene, danach gelöschte Datenbank und dürfen nie `DATABASE_URL`
     der eigenen Daten verwenden. Rein additiv, die Oberfläche bleibt
@@ -239,10 +242,12 @@ zu beachten ist.
     Darstellung“).
 - **Einstieg aus der Hauptnavigation** (aus P12, 29.11.2026)
   - MVP: Die Stammbaumansichten öffnen sich über „Im Stammbaum zeigen“ auf der
-    Seite einer Person.
+    Seite einer Person, die interaktive über den Wechsel in der klassischen
+    Ansicht (aus P13).
   - Später: ein Eintrag „Stammbaum“ in der Hauptnavigation mit einer
     Personenwahl.
-  - Beachten: Die gewählte Person steht in der Adresse (`/stammbaum/{id}`).
+  - Beachten: Die gewählte Person steht in der Adresse (`/stammbaum/{id}`,
+    interaktiv `/stammbaum/{id}/interaktiv`).
     Eine „zuletzt gewählte Person“ dürfte nach `docs/ARCHITECTURE.md`
     („Zustand in Adresse und Arbeitsspeicher“) nicht im Speicher des Browsers
     liegen.
@@ -254,6 +259,25 @@ zu beachten ist.
   - Später: solche Linien um die Boxen herumführen oder anders kennzeichnen.
   - Beachten: reine Darstellung in der Anordnung
     (`src/app/stammbaum/_ui/anordnung.ts`); die Sanduhr selbst bleibt gleich.
+- **Übersicht großer Sanduhren** (aus P13, 29.11.2026)
+  - MVP: Die interaktive Ansicht zoomt von 20 bis 200 %; „Ganzen Baum zeigen“
+    geht nicht unter 20 %. Bei 1280 Pixel Fensterbreite passen so etwa
+    22 Boxen nebeneinander. Breitere Sanduhren, etwa mit fünf vollständig
+    erfassten Vorfahrengenerationen (32 Personen in einer Zeile), zeigt sie
+    nicht ganz auf einmal; den Rest erreicht man durch Verschieben.
+  - Später: beim Einpassen auch unter 20 % gehen oder eine Übersichtskarte
+    mit dem sichtbaren Ausschnitt zeigen.
+  - Beachten: reine Darstellung im Ausschnitt
+    (`src/app/stammbaum/_ui/ausschnitt.ts`); Sanduhr, Anordnung und Daten
+    bleiben gleich. Siehe auch „Sanduhr gezielt laden“.
+- **Vollbild für die interaktive Ansicht** (aus P13, 29.11.2026)
+  - MVP: Das Fenster hat eine feste Höhe unter Überschrift, Hinweis und
+    Legende. Bei 1280 × 900 Pixeln reicht es über den unteren Rand hinaus;
+    gerollt wird die Seite außerhalb des Fensters.
+  - Später: ein Knopf „Vollbild“, der Fenster, Werkzeuge und Detailpanel über
+    den ganzen Bildschirm legt.
+  - Beachten: reine Darstellung; Verlassen mit Esc, Fokus und Tastatur wie
+    bisher, der Ausschnitt bleibt dabei erhalten.
 
 ## Hinweise für die Weiterentwicklung
 
@@ -290,6 +314,12 @@ zu beachten ist.
   sehr groß, kann er nur die nötigen Verwandten laden, etwa mit rekursiven
   Abfragen in SQL. Welche Personen dazugehören, entscheidet weiter die Domain
   (`bildeSanduhr`) aus dem geladenen Ausschnitt.
+- **Spreizen in Safari.** Die interaktive Ansicht erkennt das Spreizen auf
+  dem Touchpad, wo der Browser es als Strg mit Mausrad meldet (Chrome, Edge,
+  Firefox). Safari meldet es als eigene Gesten-Ereignisse; soll die
+  Anwendung in Safari laufen, etwa nach einem Betrieb im Netz, sind sie zu
+  ergänzen. Bis dahin zoomen dort die Knöpfe, Strg mit Mausrad sowie Plus und
+  Minus.
 - **Prüfen und Speichern in einer Transaktion.** Im MVP prüfen Anlegen und
   Ändern ohne Transaktion; eine genau dazwischen gelöschte Person meldet die
   Datenbank als Speicherfehler. Greifen mehrere Benutzer gleichzeitig zu,

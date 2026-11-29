@@ -77,8 +77,8 @@ ohne sie bereits umzusetzen.
 - Automatische Recherche in externen Archiven.
 - Komplexe Medienverwaltung für Fotos oder Dokumente.
 - Mobile App.
-- Eine konkrete Diagramm-Bibliothek oder eine vorgezogene technische
-  Festlegung für die interaktive Ansicht.
+- Eine Diagramm-Bibliothek; beide Stammbaumansichten sind Eigenlösungen
+  (docs/ARCHITECTURE.md, „Oberfläche“).
 
 ## Datenschutz
 
