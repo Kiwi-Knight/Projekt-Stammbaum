@@ -280,7 +280,8 @@ describe("warnungenZurPerson – mögliche Doppelerfassung", () => {
       expect(warnungenZurPerson(neu, bestand)).toEqual([
         {
           code: "moegliches-duplikat",
-          meldung: `Möglicherweise doppelt erfasst: „Maria Schmidt“ (Geburtsname Müller, geboren 1901) hat denselben Vornamen, einen übereinstimmenden Nach- oder Geburtsnamen und ein überlappendes Geburtsdatum. ${BITTE_PRUEFEN_DUPLIKAT}`,
+          // Die vorhandene Person erscheint unter ihrem Anzeigenamen.
+          meldung: `Möglicherweise doppelt erfasst: „Maria Schmidt, geb. Müller“ (geboren 1901) hat denselben Vornamen, einen übereinstimmenden Nach- oder Geburtsnamen und ein überlappendes Geburtsdatum. ${BITTE_PRUEFEN_DUPLIKAT}`,
           personIds: [neu.id, MARIA.id],
           gemeinsameElternIds: [],
         },

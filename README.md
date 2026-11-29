@@ -59,7 +59,7 @@ Benutzer und ist nur über `localhost` erreichbar.
 | `src/domain` | Fachlogik, ohne React und ohne Datenbankcode |
 | `src/application` | Anwendungsfälle und Repository-Schnittstellen |
 | `src/infrastructure` | PostgreSQL-Repositories, Migrationen, Konfiguration (Schema, Repositories und Migrationen unter `src/infrastructure/db`), Dateizugriffe für Sicherungen (`src/infrastructure/dateien`) |
-| `src/app` | Oberfläche und serverseitige Routen (Next.js); die API unter `src/app/api` |
+| `src/app` | Oberfläche und serverseitige Routen (Next.js): Personenverwaltung unter `src/app/personen`, gemeinsame Bausteine der Oberfläche in `src/app/_ui`, die API unter `src/app/api` |
 | `scripts` | Befehle `db:migrate`, `db:seed`, `db:export` und `db:import` |
 | `tests` | Projektweite Prüfungen (localhost-Bindung, Schichtengrenzen) und Tests der Anwendungsfälle gegen PGlite (`tests/testdatenbank.ts`) |
 
@@ -128,7 +128,10 @@ Die Schichtengrenzen aus [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) prüft
   `sicherungen/stammbaum-JJJJ-MM-TT-HHMMSS.json` (Ortszeit). Der Ordner ist
   von Git ausgenommen. Mit `npm run db:export -- <datei>` geht die Sicherung
   an einen anderen Ort; ein relativer Pfad gilt ab dem Ordner, in dem der
-  Befehl aufgerufen wird. Eine vorhandene Datei wird nie überschrieben.
+  Befehl aufgerufen wird. Im Projektordner ist dafür nur `sicherungen/`
+  erlaubt; ein Ziel an anderer Stelle im Projektordner lehnt der Befehl ab,
+  damit keine Sicherung versehentlich ins Repository gelangt. Eine vorhandene
+  Datei wird nie überschrieben.
 - Die Datei enthält alle Angaben unmaskiert, auch zu lebenden Personen. Sie
   gehört nicht ins Repository und ist wie die Datenbank selbst zu schützen.
 - Wiederherstellen in einer frischen Installation: Einrichtung wie oben bis
@@ -142,6 +145,32 @@ Die Schichtengrenzen aus [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) prüft
 - Fehler (Datei fehlt, ist nicht UTF-8 oder kein gültiges JSON, Datenbank
   nicht leer oder nicht erreichbar) werden verständlich gemeldet (Exit-Code 1),
   ohne das Passwort anzuzeigen.
+
+## Oberfläche
+
+Nach `npm run dev` (oder `npm run build` und `npm start`) unter
+<http://localhost:3000>:
+
+- **Personen** (`/personen`): alle Personen in der Reihenfolge der Erfassung,
+  mit Suche nach Vor-, Nach- und Geburtsnamen („Mueller“ findet „Müller“).
+  Archivierte Personen bleiben in der Liste und sind markiert. Jede Person
+  erscheint unter ihrem Anzeigenamen, etwa „Maria Schmidt, geb. Müller“ oder
+  „N. N.“ für einen unbekannten Namen.
+- **Neue Person** (`/personen/neu`): Keine Angabe ist Pflicht. Ein Datum wird
+  als `12.06.1920`, `06.1920`, `1920`, `12. Juni 1920` oder `Juni 1920`
+  eingegeben; leer heißt unbekannt. Gespeichert wird genau die eingegebene
+  Genauigkeit, und das Formular zeigt sie vorab an.
+- **Seite einer Person**: alle Angaben, Bearbeiten (gesendet wird nur, was
+  sich geändert hat), Archivieren und Wiederherstellen sowie geführtes
+  Löschen. Solange Eltern-Kind-Beziehungen oder Partnerschaften auf die
+  Person verweisen, wird nichts gelöscht; die Seite nennt dann die Verweise
+  und bietet das Archivieren an.
+- Warnungen, etwa zu einer möglichen Doppelerfassung, erscheinen nach dem
+  Speichern als Hinweise. Sie blockieren nie.
+
+Beziehungen, Partnerschaften und Lebensereignisse lassen sich in der
+Oberfläche noch nicht bearbeiten (Paket P11b in
+[docs/ROADMAP.md](docs/ROADMAP.md)), bis dahin nur über die API.
 
 ## API
 

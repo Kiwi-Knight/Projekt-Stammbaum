@@ -1,10 +1,19 @@
+import Link from "next/link";
+
 export default function Startseite() {
   return (
-    <main>
+    <>
       <h1>Stammbaum</h1>
       <p>
-        Das Projektgerüst steht. Die Funktionen folgen in den nächsten Paketen.
+        Private Stammbaum-Anwendung für einen Benutzer, nur über localhost
+        erreichbar.
       </p>
-    </main>
+      <ul className="einstiege">
+        <li>
+          <Link href="/personen">Personen</Link>: erfassen, suchen, bearbeiten,
+          archivieren und löschen
+        </li>
+      </ul>
+    </>
   );
 }

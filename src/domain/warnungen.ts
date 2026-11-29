@@ -12,6 +12,7 @@
  *   MVP nicht vorgesehen, eine Warnung erscheint bei jeder Prüfung erneut.
  */
 
+import { anzeigename } from "./anzeigename";
 import type { ElternKindBeziehung } from "./eltern-kind-beziehung";
 import {
   beschreibeLebensereignis,
@@ -568,13 +569,8 @@ function duplikatMeldung(
   gemeinsameEltern: number,
 ): string {
   const { andere } = befund;
-  const name = [andere.vorname, andere.nachname]
-    .filter((teil): teil is string => teil !== null)
-    .join(" ");
+  // Der Geburtsname steht, wo er abweicht, schon im Anzeigenamen („geb.“).
   const angaben = [
-    andere.geburtsname !== null && andere.geburtsname !== andere.nachname
-      ? `Geburtsname ${andere.geburtsname}`
-      : undefined,
     andere.geburtsdatum.praezision === "unbekannt"
       ? undefined
       : `geboren ${formatiereTeildatum(andere.geburtsdatum)}`,
@@ -590,7 +586,7 @@ function duplikatMeldung(
       ? aufzaehlen([...namensgleichheit, "ein überlappendes Geburtsdatum"])
       : `${aufzaehlen(namensgleichheit)}; bei beiden ist das Geburtsdatum unbekannt`;
 
-  let meldung = `Möglicherweise doppelt erfasst: „${name}“${zusatz} hat ${gemeinsamkeiten}.`;
+  let meldung = `Möglicherweise doppelt erfasst: „${anzeigename(andere)}“${zusatz} hat ${gemeinsamkeiten}.`;
   if (gemeinsameEltern === 1) {
     meldung +=
       " Beide haben eine gemeinsame Elternperson; das verstärkt den Verdacht.";

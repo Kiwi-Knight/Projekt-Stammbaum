@@ -8,6 +8,10 @@
  *   im Projektordner (Ortszeit). Der Ordner steht in .gitignore, damit echte
  *   Personendaten nicht ins Repository gelangen. Ein angegebener relativer
  *   Pfad gilt ab dem Ordner, in dem der Befehl aufgerufen wurde.
+ * - Im Projektordner schreibt der Befehl nur unter `sicherungen/`; ein Ziel
+ *   an anderer Stelle im Projektordner lehnt er vor jedem Datenbankzugriff
+ *   ab. Verknüpfungen werden dabei aufgelöst: Es zählt, wo die Datei
+ *   tatsächlich landen würde.
  * - Eine vorhandene Datei wird nie überschrieben; nach einem Fehler bleibt
  *   keine unvollständige Datei zurück.
  * - Inhalt: das Voll-Backup als UTF-8-JSON (`vollBackupAlsText`); derselbe
@@ -21,8 +25,16 @@
  * funktionieren.
  */
 
-import { access } from "node:fs/promises";
-import { resolve } from "node:path";
+import { access, realpath } from "node:fs/promises";
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -48,6 +60,7 @@ import {
 } from "@/infrastructure/db/verbindung";
 
 const AUFRUF = "Aufruf: npm run db:export [-- <datei>]";
+const PROJEKTORDNER = fileURLToPath(new URL("../", import.meta.url));
 const SICHERUNGEN = fileURLToPath(new URL("../sicherungen/", import.meta.url));
 
 /** Abbruch mit einer bereits verständlichen Meldung. */
@@ -71,10 +84,71 @@ async function gibtEs(pfad: string): Promise<boolean> {
   );
 }
 
+/**
+ * Wo ein Pfad tatsächlich hinführt: Der nächste vorhandene Ordner wird samt
+ * Verknüpfungen und Schreibweise aufgelöst, der noch fehlende Rest angehängt.
+ */
+async function tatsaechlicherPfad(pfad: string): Promise<string> {
+  const rest: string[] = [];
+  let vorhanden = resolve(pfad);
+  for (;;) {
+    try {
+      return join(await realpath(vorhanden), ...rest);
+    } catch {
+      const darueber = dirname(vorhanden);
+      if (darueber === vorhanden) {
+        return resolve(pfad);
+      }
+      rest.unshift(basename(vorhanden));
+      vorhanden = darueber;
+    }
+  }
+}
+
+/**
+ * Liegt `pfad` in `ordner`? Unter Windows ohne Rücksicht auf Groß- und
+ * Kleinschreibung (`relative`). Der Ordner selbst zählt nur mit `einschliesslich`.
+ */
+function liegtIn(
+  pfad: string,
+  ordner: string,
+  einschliesslich = false,
+): boolean {
+  const weg = relative(ordner, pfad);
+  if (weg === "") {
+    return einschliesslich;
+  }
+  return !isAbsolute(weg) && weg.split(sep)[0] !== "..";
+}
+
+/**
+ * Im Projektordner nur unter `sicherungen/`, damit keine Sicherung
+ * versehentlich ins Repository gelangt (docs/ARCHITECTURE.md, „Sichern und
+ * Wiederherstellen im MVP“).
+ */
+async function pruefeZielort(ziel: string): Promise<void> {
+  const [tatsaechlich, projekt, sicherungen] = await Promise.all([
+    tatsaechlicherPfad(ziel),
+    tatsaechlicherPfad(PROJEKTORDNER),
+    tatsaechlicherPfad(SICHERUNGEN),
+  ]);
+  if (
+    liegtIn(tatsaechlich, projekt, true) &&
+    !liegtIn(tatsaechlich, sicherungen)
+  ) {
+    throw new Abbruch(
+      `Das Ziel „${ziel}“ liegt im Projektordner, aber nicht unter „sicherungen/“. ` +
+        "Damit keine Sicherung versehentlich ins Repository gelangt, schreibt der Befehl im Projektordner nur dorthin. " +
+        "Bitte den Zielpfad weglassen, ein Ziel unter „sicherungen/“ oder eines außerhalb des Projektordners angeben.",
+    );
+  }
+}
+
 async function main(): Promise<void> {
   const ziel = zielpfad(process.argv.slice(2));
   // Vor dem Lesen der Datenbank prüfen; das Anlegen der Datei selbst
   // überschreibt ebenfalls nie.
+  await pruefeZielort(ziel);
   if (await gibtEs(ziel)) {
     throw new Abbruch(
       `Die Datei „${ziel}“ gibt es bereits; ein Voll-Backup überschreibt keine vorhandene Datei. Bitte einen anderen Zielpfad angeben.`,

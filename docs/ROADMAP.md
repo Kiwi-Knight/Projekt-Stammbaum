@@ -63,7 +63,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | P8 | Seed-/Beispieldaten | erledigt |
 | P9 | Voll-Backup Export/Import (JSON) | erledigt |
 | P10 | API-Routen | erledigt |
-| P11 | UI: Personenverwaltung | offen |
+| P11 | UI: Personenverwaltung | erledigt |
 | P11b | UI: Beziehungen, Partnerschaften & Ereignisse | offen |
 | P12 | UI: Klassische Ansicht | offen |
 | P13 | UI: Interaktive Ansicht | offen |
@@ -420,6 +420,11 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   umzusetzen als Nachtrag zu P10 vor P11. Eine Größengrenze für Anfragen und
   ein Serverprotokoll ohne Personendaten stehen für die Erreichbarkeit im Netz
   in `docs/NACH_MVP.md`.
+- **Nachtrag (28.11.2026, umgesetzt mit P11):** `npm run db:export` lehnt ein
+  Ziel im Projektordner außerhalb von `sicherungen/` vor jedem
+  Datenbankzugriff ab. Verknüpfungen werden aufgelöst, unter Windows zählt
+  die Schreibweise nicht. Tests in `tests/db-export-import.test.ts`, Hinweis
+  im README („Sichern und Wiederherstellen“).
 
 ### P11 — UI: Personenverwaltung
 - **Inhalt:** Formulare zum Anlegen/Bearbeiten (erweiterter Kern inkl.
@@ -438,6 +443,38 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Domain-Funktion, die Suche, Listen, Meldungen und beide Stammbaumansichten
   verwenden. Suchtreffer und Listen bleiben im MVP in Erfassungsreihenfolge;
   eine alphabetische Sortierung ist Kandidat in `docs/NACH_MVP.md`.
+- **Ergebnis:** Vorab umgesetzt: der Nachtrag zu P10 (siehe dort). Die
+  Domain-Funktion `anzeigename` (`src/domain/anzeigename.ts`) folgt der
+  Tabelle in UI_SPEC. Auch die Warnung „Möglicherweise doppelt erfasst“ nennt
+  die vorhandene Person jetzt unter ihrem Anzeigenamen („Maria Schmidt, geb.
+  Müller“ statt „Maria Schmidt“ mit „Geburtsname Müller“ in Klammern). Die
+  Oberfläche liegt in `src/app/personen`: Liste mit Suche (`/personen`), neue
+  Person (`/personen/neu`) und die Seite einer Person (`/personen/[id]`) mit
+  Bearbeiten, Archivieren, Wiederherstellen und geführtem Löschen. Gemeinsame
+  Bausteine (API-Zugriff, Meldungen, Darstellungstexte, Rückmeldung über
+  einen Seitenwechsel) liegen in `src/app/_ui`. Die Seiten rufen nur die
+  API-Routen auf. Daten liest `parseTeildatum` mit genau der eingegebenen
+  Genauigkeit, und das Formular zeigt vorab, wie gespeichert wird. Beim
+  Bearbeiten gehen nur geänderte Angaben an die API. Meldungen erscheinen an
+  ihren Feldern, Warnungen nach dem Speichern. Ist das Löschen blockiert,
+  nennt die Seite die Verweise mit Anzeigenamen und bietet das Archivieren
+  an. Eingaben sind bis zur Hydrierung gesperrt, damit nichts Getipptes
+  verloren geht. Tests: `src/domain/anzeigename.test.ts`, Tests unter
+  `src/app` (Formular, Darstellung, Verweise, API-Zugriff, Komponenten als
+  HTML über `react-dom/server`) und `tests/oberflaeche-personen.test.ts`
+  (API-Zugriff der Oberfläche gegen die echten Routen und PGlite). Neue
+  Abhängigkeiten gibt es keine. Am 29.11.2026 im Browser geprüft: headless
+  Chrome, gesteuert über das DevTools-Protokoll, gegen `next start` und
+  `next dev` mit einer eigenen, danach gelöschten Prüfdatenbank samt
+  Beispielstammbaum. Geprüft wurden Liste und Suche („Uebung“ findet „Übung“,
+  archivierte Personen markiert) und das Anlegen mit „Juni 1920“ (bleibt
+  Monat und Jahr; geändert auf „1920“ bleibt es ein Jahr). Ein unlesbares
+  Datum wird gemeldet, Archivieren und Wiederherstellen funktionieren. Das
+  Löschen von Paula ist blockiert und nennt alle drei Elternbeziehungen; eine
+  Person ohne Verweise wird gelöscht. Unbekannte und ungültige IDs ergeben
+  verständliche Meldungen. Die Browserkonsole zeigte nur die erwarteten
+  Statusmeldungen (409, 404, 400) und das fehlende Favicon, keine Fehler von
+  React. Annahmen zur Bestätigung stehen in `docs/OFFENE_PUNKTE.md`.
 
 ### P11b — UI: Beziehungen, Partnerschaften und Lebensereignisse
 - **Inhalt:** Ausgehend von einer Person ihre Eltern-Kind-Beziehungen (MVP:

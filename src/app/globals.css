@@ -1,0 +1,307 @@
+/* Schlichte Gestaltung für das lokale MVP; Farben mit ausreichendem Kontrast,
+   hell und dunkel. */
+
+:root {
+  color-scheme: light dark;
+  --text: #1f2328;
+  --text-leise: #59636e;
+  --hintergrund: #ffffff;
+  --flaeche: #f6f8fa;
+  --rand: #d1d9e0;
+  --akzent: #0b5cad;
+  --erfolg-text: #1a5e2c;
+  --erfolg-flaeche: #e6f4ea;
+  --warnung-text: #6b4b00;
+  --warnung-flaeche: #fff4d6;
+  --fehler-text: #9b1c1c;
+  --fehler-flaeche: #fdeaea;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e6edf3;
+    --text-leise: #9aa5b1;
+    --hintergrund: #0f1419;
+    --flaeche: #1a2129;
+    --rand: #3a4552;
+    --akzent: #6cb6ff;
+    --erfolg-text: #9be3ad;
+    --erfolg-flaeche: #16301f;
+    --warnung-text: #f5d47a;
+    --warnung-flaeche: #3a2e0c;
+    --fehler-text: #ffb3b3;
+    --fehler-flaeche: #3d1717;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--hintergrund);
+}
+
+a {
+  color: var(--akzent);
+}
+
+main {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 3rem;
+}
+
+.kopfzeile {
+  border-bottom: 1px solid var(--rand);
+  background: var(--flaeche);
+}
+
+.kopfzeile nav {
+  display: flex;
+  gap: 1.5rem;
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+}
+
+.kopfzeile .anwendung {
+  font-weight: 700;
+}
+
+h1 {
+  margin: 0.5rem 0 1rem;
+  font-size: 1.75rem;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-size: 1.1rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+button,
+.knopf {
+  display: inline-block;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--rand);
+  border-radius: 0.375rem;
+  background: var(--flaeche);
+  color: var(--text);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+button.gefahr {
+  border-color: var(--fehler-text);
+  color: var(--fehler-text);
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--rand);
+  border-radius: 0.375rem;
+  background: var(--hintergrund);
+  color: var(--text);
+  font: inherit;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--fehler-text);
+}
+
+.seitenkopf {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.hinweis,
+.anzahl {
+  margin: 0.25rem 0;
+  color: var(--text-leise);
+  font-size: 0.9rem;
+}
+
+.suche {
+  margin: 1rem 0;
+}
+
+.suchzeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.suchzeile input {
+  flex: 1 1 16rem;
+  width: auto;
+}
+
+.trefferliste {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+
+.trefferliste li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--rand);
+}
+
+.trefferliste li.archiviert a {
+  color: var(--text-leise);
+}
+
+.lebensdaten {
+  color: var(--text-leise);
+}
+
+.marke {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border: 1px solid var(--text-leise);
+  border-radius: 0.25rem;
+  color: var(--text-leise);
+  font-size: 0.8rem;
+}
+
+.meldung {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem;
+}
+
+.meldung ul {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}
+
+.meldung h2 {
+  font-size: 1rem;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.erfolg {
+  background: var(--erfolg-flaeche);
+  color: var(--erfolg-text);
+}
+
+.warnung {
+  background: var(--warnung-flaeche);
+  color: var(--warnung-text);
+}
+
+.fehler {
+  background: var(--fehler-flaeche);
+  color: var(--fehler-text);
+}
+
+.fehler a {
+  color: inherit;
+}
+
+.bestaetigung {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--fehler-text);
+  border-radius: 0.375rem;
+}
+
+/* Hülle ohne eigene Gestalt; sperrt ihre Eingaben, solange sie disabled ist. */
+fieldset.huelle,
+.formular fieldset.huelle {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.formular fieldset {
+  margin: 0 0 1rem;
+  padding: 0.5rem 1rem 1rem;
+  border: 1px solid var(--rand);
+  border-radius: 0.375rem;
+}
+
+.formular legend {
+  font-weight: 700;
+  padding: 0 0.25rem;
+}
+
+.feld {
+  margin-top: 0.75rem;
+}
+
+.feld label {
+  display: block;
+  font-weight: 600;
+}
+
+.feldfehler {
+  margin: 0.25rem 0;
+  color: var(--fehler-text);
+  font-size: 0.9rem;
+}
+
+.angaben dl {
+  display: grid;
+  /* Feste erste Spalte, damit alle Gruppen bündig untereinander stehen. */
+  grid-template-columns: 10.5rem minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.angaben dl > div {
+  display: contents;
+}
+
+.angaben dt {
+  color: var(--text-leise);
+}
+
+.angaben dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.angaben dd.leer {
+  color: var(--text-leise);
+  font-style: italic;
+}
+
+.angaben dd.notiz {
+  white-space: pre-wrap;
+}
+
+.archivhinweis {
+  color: var(--text-leise);
+}
