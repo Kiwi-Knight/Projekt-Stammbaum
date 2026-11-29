@@ -244,7 +244,9 @@ zu beachten ist.
   `localhost` hinaus erreichbar wird, müssen Anmeldung und Zugriffsrechte
   stehen (siehe `docs/ARCHITECTURE.md`, „Bewusst offene Architekturfragen“).
   Die zufällig vergebenen UUIDs erleichtern ein späteres Zusammenführen von
-  Beständen.
+  Beständen. Die API-Routen brauchen dann zudem eine Größengrenze für
+  Anfragen, und das Serverprotokoll darf bei unerwarteten Fehlern keine
+  Angaben aus Anfragen mehr enthalten (`docs/ARCHITECTURE.md`, „API-Routen“).
 
 ## Bereits dokumentierte spätere Erweiterungen
 

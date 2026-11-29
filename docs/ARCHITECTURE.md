@@ -93,9 +93,12 @@ Datenschutzregeln halten.
   - `db:export` schreibt ohne Angabe eines Ziels nach
     `sicherungen/stammbaum-JJJJ-MM-TT-HHMMSS.json` (Ortszeit); der Ordner
     steht in `.gitignore`, damit echte Personendaten nicht ins Repository
-    gelangen. Ein anderer Zielpfad lässt sich angeben. Eine vorhandene Datei
-    wird nie überschrieben, und nach einem Fehler bleibt keine unvollständige
-    Datei zurück. Geschrieben wird UTF-8-JSON mit zwei Leerzeichen Einrückung
+    gelangen. Ein anderer Zielpfad lässt sich angeben, im Projektordner aber
+    nur unter `sicherungen/`: Ein Ziel an anderer Stelle im Projektordner
+    lehnt der Befehl ab, damit keine Sicherung versehentlich ins Repository
+    gelangt (entschieden am 28.11.2026). Eine vorhandene Datei wird nie
+    überschrieben, und nach einem Fehler bleibt keine unvollständige Datei
+    zurück. Geschrieben wird UTF-8-JSON mit zwei Leerzeichen Einrückung
     und abschließendem Zeilenumbruch, sodass derselbe Bestand dieselbe Datei
     ergibt. Danach weist der Befehl darauf hin, dass die Datei alle Angaben
     unmaskiert enthält, auch zu lebenden Personen, und wie die Datenbank zu
@@ -229,6 +232,51 @@ Diese technischen Festlegungen gelten für die Anwendungsfälle in
   geprüft und gespeichert. Wird eine beteiligte Person genau dazwischen
   gelöscht, meldet die Datenbank das als `Speicherfehler` (`verweis-fehlt`),
   der weitergereicht wird. Für den lokalen Einzelbenutzer genügt das.
+
+## API-Routen
+
+Diese technischen Festlegungen gelten für die serverseitigen Routen unter
+`src/app/api` (entschieden am 28.11.2026). Die Übersicht der Routen steht im
+README, Abschnitt „API“.
+
+- **Aufbau:** Die Routen sind testbare Funktionen (`erstelleApi` in
+  `src/app/api/_api/api.ts`); die Dateien `route.ts` verbinden sie nur mit dem
+  Datenbankzugang des Servers. Jede Route ruft genau einen Anwendungsfall auf
+  und liest nur Pfad, Suchparameter und JSON-Inhalt; Prüfung und Fachregeln
+  bleiben in Application und Domain. Die Tests verbinden die Routen mit
+  PGlite, nie mit `DATABASE_URL`.
+- **Pfade und Methoden:** Ressourcen mit deutschen Namen unter `/api`:
+  `personen`, `eltern-kind-beziehungen`, `partnerschaften` und
+  `lebensereignisse`. Anlegen mit `POST` auf die Liste, Ändern mit `PATCH` als
+  Teiländerung, Entfernen mit `DELETE` auf `…/{id}`; Archivieren und
+  Wiederherstellen als `POST …/{id}/archivieren` bzw. `…/wiederherstellen`;
+  die Personensuche mit `GET /api/personen?suche=…`. Die Bestätigung beim
+  Entfernen einer Partnerschaft steht im JSON-Inhalt des `DELETE`
+  (`bestaetigteLebensereignisIds`).
+- **Antworten:** Der Inhalt ist das Ergebnis des Anwendungsfalls unverändert,
+  `{ "ok": true, "wert": … }` bzw. `{ "ok": false, "fehler": … }`. Status 200,
+  nach dem Anlegen 201; 400 `ungueltige-eingabe`, 404 `nicht-gefunden`, 409
+  `verweise-bestehen` und `bestaetigung-erforderlich`, 422 `regel-verletzt`.
+  Ein unerwarteter Fehler ergibt 500 mit dem Code `unerwarteter-fehler` und
+  einer verständlichen Meldung ohne Passwort; Einzelheiten stehen im Protokoll
+  des Servers, das Angaben aus der Anfrage enthalten kann und lokal bleibt.
+  Antworten tragen `Cache-Control: no-store`, weil sie Personendaten
+  enthalten.
+- **Strenge an der Grenze:** Fehlendes oder ungültiges JSON und nicht
+  vorgesehene Suchparameter ergeben `ungueltige-eingabe`; unbekannte Angaben
+  im Inhalt lehnen die Domain-Schemas ab. Eine Größengrenze für Anfragen gibt
+  es im MVP nicht, weil die Anwendung nur über `localhost` erreichbar ist
+  (`docs/NACH_MVP.md`, „Mehrbenutzerbetrieb und Erreichbarkeit im Netz“).
+- **Export:** `GET /api/export` liefert die Sicherungsdatei selbst zum
+  Herunterladen, mit demselben Inhalt wie `npm run db:export` und dem
+  Dateinamen `stammbaum-JJJJ-MM-TT-HHMMSS.json`; nur Fehler kommen im üblichen
+  Format. Einen Import über die API gibt es im MVP nicht.
+- **Verbindung des Servers:** ein Pool je Prozess mit bis zu fünf
+  Verbindungen (`src/infrastructure/db/serverzugang.ts`), geöffnet beim ersten
+  Zugriff aus `DATABASE_URL` und im Entwicklungsmodus über das Neuladen von
+  Modulen hinweg behalten. Bricht eine ruhende Verbindung ab, wird das
+  protokolliert, und der Server läuft weiter. Die Befehle `db:seed`,
+  `db:export` und `db:import` arbeiten mit einer Verbindung.
 
 ## Qualitäts- und Entscheidungsstrategie
 

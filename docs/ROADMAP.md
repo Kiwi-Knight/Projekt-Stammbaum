@@ -64,6 +64,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
 | P9 | Voll-Backup Export/Import (JSON) | erledigt |
 | P10 | API-Routen | erledigt |
 | P11 | UI: Personenverwaltung | offen |
+| P11b | UI: Beziehungen, Partnerschaften & Ereignisse | offen |
 | P12 | UI: Klassische Ansicht | offen |
 | P13 | UI: Interaktive Ansicht | offen |
 
@@ -411,6 +412,14 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   400 und 404. Vorab umgesetzt: der Nachtrag zu P9 (siehe dort). Eine offene
   Frage zur Oberfläche für Beziehungen und technische Annahmen zur Bestätigung
   stehen in `docs/OFFENE_PUNKTE.md`.
+- **Nachtrag (28.11.2026):** Die offenen Punkte aus P10 sind entschieden. Die
+  technischen Annahmen gelten wie umgesetzt (ARCHITECTURE, „API-Routen“). Die
+  Oberfläche für Beziehungen, Partnerschaften und Lebensereignisse gehört ins
+  MVP und entsteht im neuen Paket P11b. Außerdem lehnt `npm run db:export`
+  künftig ein Ziel im Projektordner außerhalb von `sicherungen/` ab,
+  umzusetzen als Nachtrag zu P10 vor P11. Eine Größengrenze für Anfragen und
+  ein Serverprotokoll ohne Personendaten stehen für die Erreichbarkeit im Netz
+  in `docs/NACH_MVP.md`.
 
 ### P11 — UI: Personenverwaltung
 - **Inhalt:** Formulare zum Anlegen/Bearbeiten (erweiterter Kern inkl.
@@ -421,11 +430,39 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Löschen zeigt blockierende Verweise.
 - **Abhängigkeit:** P10.
 - **Doku-Kapitel:** UI_SPEC (Gemeinsame Datenbasis, Umgang mit Personendaten).
-- **Beachten:** Anzeigename nach UI_SPEC („Umgang mit Personen- und
-  Beziehungsdaten“) als eine Domain-Funktion, die Suche, Listen, Meldungen und
-  beide Stammbaumansichten verwenden. Suchtreffer und Listen bleiben im MVP in
-  Erfassungsreihenfolge; eine alphabetische Sortierung ist Kandidat in
-  `docs/NACH_MVP.md`.
+- **Beachten:** **Zuerst** den Nachtrag zu P10 umsetzen: `npm run db:export`
+  lehnt ein Ziel im Projektordner außerhalb von `sicherungen/` ab
+  (ARCHITECTURE, „Sichern und Wiederherstellen im MVP“), mit Test des
+  Fehlerpfads und Hinweis im README; entschieden am 28.11.2026. Anzeigename
+  nach UI_SPEC („Umgang mit Personen- und Beziehungsdaten“) als eine
+  Domain-Funktion, die Suche, Listen, Meldungen und beide Stammbaumansichten
+  verwenden. Suchtreffer und Listen bleiben im MVP in Erfassungsreihenfolge;
+  eine alphabetische Sortierung ist Kandidat in `docs/NACH_MVP.md`.
+
+### P11b — UI: Beziehungen, Partnerschaften und Lebensereignisse
+- **Inhalt:** Ausgehend von einer Person ihre Eltern-Kind-Beziehungen (MVP:
+  zwei Elternplätze, Typ wählbar, dazu ihre Kinder), Partnerschaften (beide
+  Personen, Art, Status) und deren Lebensereignisse (Heirat, Scheidung,
+  Trennung mit Teildatum) erfassen, ändern und entfernen. Zuerst ein
+  Anwendungsfall samt API-Route, der die Beziehungen einer Person liefert:
+  Eltern und Kinder mit Typ, Partnerschaften mit ihren Lebensereignissen und
+  die beteiligten Personen. Nutzt die API; keine eigene Fachlogik.
+- **Verify:** Automatisierte Tests für den neuen Anwendungsfall und seine
+  Route. Manueller Browser-Durchstich: Elternteil, Kind und Partnerschaft mit
+  Heirat anlegen, ändern und entfernen; Warnungen und blockierende Regeln
+  erscheinen verständlich (ein Kreis nennt die Linie mit Anzeigenamen); das
+  Entfernen einer Partnerschaft mit Ereignissen nennt die Ereignisse und fragt
+  nach.
+- **Abhängigkeit:** P11.
+- **Doku-Kapitel:** UI_SPEC (Gemeinsame Datenbasis, Umgang mit Personen- und
+  Beziehungsdaten), DOMAIN_MODEL (Eltern-Kind-Beziehung, Partnerschaft,
+  Lebensereignis).
+- **Beachten:** Entschieden am 28.11.2026 (offener Punkt aus P10). Hat eine
+  Person mehr als zwei Elternbeziehungen (im Beispielstammbaum: Paula), darf
+  keine davon verloren gehen oder unsichtbar werden; wie die Oberfläche das
+  zeigt, wird hier festgelegt (weitere Elternplätze sind eine spätere
+  Erweiterung, DOMAIN_MODEL „Eltern-Kind-Beziehung“). Anzeigenamen aus
+  derselben Domain-Funktion wie in P11.
 
 ### P12 — UI: Klassische Ansicht
 - **Inhalt:** Eigene einfache Darstellung aus der gemeinsamen Datenbasis als
@@ -437,7 +474,7 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   festlegen).
 - **Verify:** Beispielstammbaum korrekt (Sanduhr, ein Knoten pro Person, Box nur
   Name, keine archivierten); dieselben Daten wie die Datenquelle.
-- **Abhängigkeit:** P11.
+- **Abhängigkeit:** P11b.
 - **Doku-Kapitel:** UI_SPEC (Klassische Stammbaumansicht).
 - **Beachten:** Die Box zeigt den Anzeigenamen aus derselben Domain-Funktion
   wie P11 (UI_SPEC, „Umgang mit Personen- und Beziehungsdaten“); wie lange
