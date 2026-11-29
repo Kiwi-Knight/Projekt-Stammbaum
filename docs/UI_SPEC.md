@@ -170,6 +170,56 @@ Für Liste, Suche und die Seite einer Person gilt im MVP (entschieden am
   Vorschau der Verweise vor der Rückfrage gibt es nicht, weil die Seite einer
   Person ihre Beziehungen ohnehin zeigt.
 
+## Beziehungen einer Person
+
+Die Seite einer Person zeigt unter ihren Angaben ihre Eltern, ihre Kinder und
+ihre Partnerschaften mit deren Lebensereignissen; dort werden sie erfasst,
+geändert und entfernt. Im MVP gilt (entschieden am 29.11.2026):
+
+- **Darstellung:** Jede beteiligte Person erscheint unter ihrem Anzeigenamen
+  mit ihren bekannten Lebensdaten und verweist auf ihre Seite. Typ, Art und
+  Status stehen als Text dabei, etwa „Liese Mustermann (adoptiert)“ oder „Ehe
+  mit Otto Übung (beendet)“; Adoptionen und unbekannte Beziehungsarten sind
+  so ohne Farbe unterscheidbar. Archivierte Personen tragen wie in Listen die
+  Textmarke „archiviert“.
+- **Reihenfolge:** Eltern in der Reihenfolge, in der ihre Beziehungen erfasst
+  wurden, Kinder in Geburtsfolge, Partnerschaften und ihre Lebensereignisse
+  nach ihren Daten; die Regeln stehen in docs/DOMAIN_MODEL.md
+  („Eltern-Kind-Beziehung“, „Partnerschaft“). Geordnet wird in der Domain,
+  nicht in der Oberfläche.
+- **Zwei Elternplätze:** „Elternteil hinzufügen“ gibt es, solange weniger als
+  zwei Elternbeziehungen erfasst sind. Sind es mehr, etwa nach einer Adoption,
+  erscheinen trotzdem alle, mit dem Hinweis, wie viele erfasst sind; jede
+  lässt sich ändern oder entfernen. Von der Seite eines Elternteils aus („Kind
+  hinzufügen“) gibt es keine Obergrenze, weil das Modell beliebig viele
+  Elternbeziehungen erlaubt.
+- **Wahl der anderen Person:** über die Personensuche, unter den bereits
+  erfassten Personen, archivierte markiert. Die Person der Seite selbst wird
+  nicht angeboten; den Selbstbezug prüft trotzdem die Domain. Eine neue Person
+  wird vorher unter „Neue Person“ angelegt.
+- **Ändern:** Von der Seite einer Person aus sind bei einer
+  Eltern-Kind-Beziehung Typ und die andere Person änderbar, bei einer
+  Partnerschaft Art, Status und die andere Person; die Person der Seite
+  bleibt, in einer Partnerschaft an ihrer Stelle im Paar. Bei einem
+  Lebensereignis sind Typ und Datum änderbar. Gesendet wird nur, was sich
+  geändert hat.
+- **Vorbelegung:** Typ der Eltern-Kind-Beziehung sowie Art und Status der
+  Partnerschaft sind mit `unbekannt` vorbelegt, wie in der Domain. Für ein
+  neues Lebensereignis gibt es keine Vorauswahl; ohne gewählten Typ meldet
+  der Anwendungsfall am Feld, dass er fehlt.
+- **Entfernen:** Jedes Entfernen fragt vorher nach und sagt, dass die
+  Personen erhalten bleiben. Bei einer Partnerschaft nennt die Rückfrage ihre
+  Lebensereignisse, die mitentfernt werden, und bestätigt genau diese; hat
+  sich der Stand inzwischen geändert, zeigt sie die Meldung des
+  Anwendungsfalls und fragt mit dem aktuellen Stand erneut.
+- **Meldungen:** Erfolg und Warnungen erscheinen nach dem Speichern oben im
+  Abschnitt „Beziehungen“, ungültige Angaben und blockierende Regeln am
+  Formular. Ein Kreis in der Abstammung nennt zusätzlich die bestehende Linie,
+  jeweils Elternteil → Kind, mit Anzeigenamen. Ändert sich eine Beziehung,
+  verschwinden veraltete Meldungen der Seite, etwa die Verweise eines
+  blockierten Löschens. Während die Angaben der Person bearbeitet werden, ist
+  der Abschnitt ausgeblendet.
+
 ## Datenschutz lebender Personen
 
 Die Anwendung ist im MVP privat und lokal; öffentliche Darstellung und

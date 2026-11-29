@@ -138,6 +138,13 @@ Fachlich bestätigt sind:
 - Der Typ einer neuen Beziehung ist mit `unbekannt` **vorbelegt**.
 - Beim **Ändern** einer Beziehung sind Personen und Typ änderbar; die ID bleibt
   erhalten.
+- **Reihenfolge** (entschieden am 29.11.2026): Die Eltern einer Person stehen
+  in der Reihenfolge, in der ihre Beziehungen erfasst wurden. Ihre Kinder
+  stehen in Geburtsfolge nach der Regel für gemischte Präzision (Abschnitt
+  „Sortierung gemischter Präzision“); Kinder mit unbekanntem Geburtsdatum
+  folgen am Ende in der Reihenfolge, in der ihre Beziehungen erfasst wurden.
+  Die Reihenfolge ist reine Darstellung und gilt gleich für die Seite einer
+  Person und beide Stammbaumansichten.
 
 Die getrennte Modellierung hält insbesondere folgende Fälle offen: unbekannte
 oder nicht erfasste Eltern, Adoptionen, mehrere relevante Elternbeziehungen
@@ -206,7 +213,12 @@ modelliert – jede mit ihren eigenen Heirats-/Scheidungsereignissen, ihrem Stat
 und ihrer Zeitspanne. Mehrere Partnerschaften zwischen denselben Personen sind
 dadurch erlaubt. Mehrere Partnerschaften einer Person werden über ihre
 Ereignisdaten geordnet; fehlen Daten, wird **keine Reihenfolge erzwungen** und
-keine Chronologie erfunden.
+keine Chronologie erfunden. Genauer (entschieden am 29.11.2026): Maßgeblich ist
+der frühestmögliche Zeitpunkt des frühesten datierten Lebensereignisses einer
+Partnerschaft, nach der Regel für gemischte Präzision. Partnerschaften ohne
+datiertes Ereignis stehen am Ende, in der Reihenfolge ihrer Erfassung. Die
+Lebensereignisse einer Partnerschaft stehen nach ihrem Datum, undatierte am
+Ende.
 
 ### Lebensereignis
 

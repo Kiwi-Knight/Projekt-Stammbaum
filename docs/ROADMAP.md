@@ -557,6 +557,14 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   entfernt und erneut mit allen drei gefragt. Die Browserkonsole zeigte nur
   die erwarteten Statusmeldungen (422, 409), keine Fehler von React. Annahmen
   zur Bestätigung stehen in `docs/OFFENE_PUNKTE.md`.
+- **Nachtrag (29.11.2026):** Die offenen Punkte aus P11b sind entschieden. Die
+  Annahmen gelten wie umgesetzt (UI_SPEC, „Beziehungen einer Person“;
+  DOMAIN_MODEL, „Partnerschaft“; ARCHITECTURE, „API-Routen“, „Datenhaltung“
+  und „Oberfläche“). Neu ist, dass die Kinder einer Person in Geburtsfolge
+  stehen statt in Erfassungsreihenfolge (DOMAIN_MODEL,
+  „Eltern-Kind-Beziehung“), umzusetzen als Nachtrag zu P11b vor P12. Eine
+  neue Person direkt beim Verknüpfen anzulegen ist Kandidat für die Zeit nach
+  dem MVP (`docs/NACH_MVP.md`).
 
 ### P12 — UI: Klassische Ansicht
 - **Inhalt:** Eigene einfache Darstellung aus der gemeinsamen Datenbasis als
@@ -570,9 +578,15 @@ den Tests und in der Statusspalte unten – nicht im Chatverlauf.
   Name, keine archivierten); dieselben Daten wie die Datenquelle.
 - **Abhängigkeit:** P11b.
 - **Doku-Kapitel:** UI_SPEC (Klassische Stammbaumansicht).
-- **Beachten:** Die Box zeigt den Anzeigenamen aus derselben Domain-Funktion
-  wie P11 (UI_SPEC, „Umgang mit Personen- und Beziehungsdaten“); wie lange
-  Namen umbrechen, wird hier festgelegt.
+- **Beachten:** **Zuerst** den Nachtrag zu P11b umsetzen: `ordneBeziehungen`
+  (`src/domain/beziehungen-einer-person.ts`) ordnet die Kinder einer Person in
+  Geburtsfolge, Kinder mit unbekanntem Geburtsdatum am Ende in
+  Erfassungsreihenfolge (DOMAIN_MODEL, „Eltern-Kind-Beziehung“), mit Test; die
+  Seite einer Person übernimmt das ohne eigene Regel. Entschieden am
+  29.11.2026. Die Sanduhr ordnet Kinder und Partnerschaften nach denselben
+  Regeln der Domain. Die Box zeigt den Anzeigenamen aus derselben
+  Domain-Funktion wie P11 (UI_SPEC, „Umgang mit Personen- und
+  Beziehungsdaten“); wie lange Namen umbrechen, wird hier festgelegt.
 
 ### P13 — UI: Interaktive Ansicht
 - **Inhalt:** Navigation zu einer Person, Zoomen/Verschieben, Zentrieren/

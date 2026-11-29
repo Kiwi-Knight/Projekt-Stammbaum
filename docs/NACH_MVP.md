@@ -74,6 +74,17 @@ zu beachten ist.
   - Später: zulassen, sobald Beziehungen Zeiträume oder Quellen tragen, etwa
     für zwei getrennte Pflegeverhältnisse.
   - Beachten: Lockerung ohne Datenbereinigung.
+- **Neue Person beim Verknüpfen anlegen**
+  - MVP: Die andere Person einer Beziehung oder Partnerschaft wird unter den
+    erfassten Personen gewählt; eine neue entsteht vorher unter „Neue
+    Person“.
+  - Später: im Beziehungsformular eine neue Person anlegen und sofort
+    verknüpfen, etwa „Vater hinzufügen“ mit Vor- und Nachname.
+  - Beachten: Anlegen und Verknüpfen gehören dann in einen Anwendungsfall mit
+    einer Transaktion, damit bei einer blockierenden Regel keine verwaiste
+    Person zurückbleibt. Die Warnungen beider Schritte (mögliches Duplikat,
+    archivierte Person) erscheinen gemeinsam. Rein additiv, ohne neue
+    gespeicherte Angaben.
 
 ### Warnungen und Duplikate
 
@@ -242,7 +253,9 @@ zu beachten ist.
   oder greifen mehrere Benutzer zu, kann eine gespeicherte, normalisierte
   Namensspalte die Suche in die Datenbank verlagern. Sie muss beim Schreiben
   aus derselben Domain-Funktion entstehen, damit Suche und Duplikatvergleich
-  gleich bleiben.
+  gleich bleiben. Dann sollten auch die Personenliste und die Personenauswahl
+  der Beziehungsformulare ohne Suchbegriff nicht mehr alle Personen auf
+  einmal laden, sondern seitenweise.
 - **Prüfen und Speichern in einer Transaktion.** Im MVP prüfen Anlegen und
   Ändern ohne Transaktion; eine genau dazwischen gelöschte Person meldet die
   Datenbank als Speicherfehler. Greifen mehrere Benutzer gleichzeitig zu,

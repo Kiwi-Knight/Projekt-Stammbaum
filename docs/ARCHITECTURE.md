@@ -187,7 +187,9 @@ Diese technischen Festlegungen gelten für das Datenbankschema
   Isolationsstufe „repeatable read“ aus: Alle Zugriffe sehen den Stand vom
   ersten Zugriff an, auch wenn zugleich anderswo gespeichert wird. So liest der
   Export eines Voll-Backups, damit die Sicherung keine Verweise ins Leere
-  enthält und sich wieder importieren lässt. In einer bereits laufenden
+  enthält und sich wieder importieren lässt. Ebenso liest der Anwendungsfall
+  „Beziehungen einer Person“ seine Listen und Personen, damit jeder Verweis
+  seine Person findet (entschieden am 29.11.2026). In einer bereits laufenden
   Transaktion bleibt es bei deren Art. Entschieden am 28.11.2026.
 - **Personensuche:** Der Namensvergleich ist eine Domain-Regel (dieselbe
   Normalisierung wie beim Duplikatvergleich). Das Repository filtert deshalb im
@@ -250,8 +252,11 @@ README, Abschnitt „API“.
   `lebensereignisse`. Anlegen mit `POST` auf die Liste, Ändern mit `PATCH` als
   Teiländerung, Entfernen mit `DELETE` auf `…/{id}`; Archivieren und
   Wiederherstellen als `POST …/{id}/archivieren` bzw. `…/wiederherstellen`;
-  die Personensuche mit `GET /api/personen?suche=…`. Die Bestätigung beim
-  Entfernen einer Partnerschaft steht im JSON-Inhalt des `DELETE`
+  die Personensuche mit `GET /api/personen?suche=…`. Die Beziehungen einer
+  Person liefert `GET /api/personen/{id}/beziehungen` als Unterressource der
+  Person; eine nicht erfasste Person ergibt `nicht-gefunden` statt leerer
+  Listen (entschieden am 29.11.2026). Die Bestätigung beim Entfernen einer
+  Partnerschaft steht im JSON-Inhalt des `DELETE`
   (`bestaetigteLebensereignisIds`).
 - **Antworten:** Der Inhalt ist das Ergebnis des Anwendungsfalls unverändert,
   `{ "ok": true, "wert": … }` bzw. `{ "ok": false, "fehler": … }`. Status 200,
@@ -296,6 +301,10 @@ Diese technischen Festlegungen gelten für die Seiten unter `src/app`
   geänderten Angaben; ohne Änderung sendet es nichts und meldet „Es wurde
   nichts geändert.“. Unberührte Angaben gehen so nicht erneut durch Eingabe
   und Prüfung.
+- **Meldungen an ihren Feldern:** Meldungen der API zu ungültigen Angaben
+  ordnet `src/app/_ui/formularfehler.ts` über den Feldpfad den Feldern zu,
+  für alle Formulare gleich; übrige Fehler erscheinen als Meldung für das
+  ganze Formular (entschieden am 29.11.2026).
 - **Zustand in Adresse und Arbeitsspeicher:** Der Suchbegriff steht in der
   Adresse (`/personen?suche=…`), damit der Weg zurück zu denselben Treffern
   führt; er landet damit im Verlauf des lokalen Browsers. Rückmeldungen über
